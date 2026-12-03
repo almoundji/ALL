@@ -4,12 +4,13 @@
   const D = window.COSIAS_DATA;
   const DB_KEY = 'cosias.demo.db.v1', SS_KEY = 'cosias.demo.session.v1';
   const App = { views: {}, spaces: {}, listState: {} };
+  const LS = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
   window.App = App;
 
   // ---------- état ----------
   App.db = (() => { try { const s = localStorage.getItem(DB_KEY); if (s) return JSON.parse(s); } catch (e) {} return D.build(); })();
   App.save = () => { try { localStorage.setItem(DB_KEY, JSON.stringify(App.db)); } catch (e) {} };
-  App.reset = () => { localStorage.removeItem(DB_KEY); App.db = D.build(); App.save(); App.toast('Données de démonstration réinitialisées'); App.render(); };
+  App.reset = () => { LS.del(DB_KEY); App.db = D.build(); App.save(); App.toast('Données de démonstration réinitialisées'); App.render(); };
   App.session = (() => { try { return JSON.parse(localStorage.getItem(SS_KEY)); } catch (e) { return null; } })();
   App.log = (action, objet) => { App.db.journal.unshift({ date: new Date().toLocaleString('fr-FR'), user: App.session ? App.session.login : 'public', action, objet }); App.db.journal = App.db.journal.slice(0, 200); App.save(); };
   App.can = (perm) => { const a = App.session && D.ACCOUNTS.find((x) => x.login === App.session.login); return a && (a.perms || []).some((p) => p === 'all' || p === perm); };
@@ -196,7 +197,7 @@
       document.body.appendChild(p);
       p.querySelector('[data-go]').onclick = () => { p.remove(); App.go('#/' + space); };
       p.querySelector('[data-x-reset]').onclick = () => { p.remove(); App.reset(); };
-      p.querySelector('[data-x-out]').onclick = () => { localStorage.removeItem(SS_KEY); App.session = null; App.go('#/login/' + space); };
+      p.querySelector('[data-x-out]').onclick = () => { LS.del(SS_KEY); App.session = null; App.go('#/login/' + space); };
     };
     root.querySelector('[data-notif]').onclick = (e) => {
       e.stopPropagation(); document.querySelectorAll('.popover').forEach((p) => p.remove());
@@ -245,7 +246,7 @@
       e.preventDefault(); const f = e.target; const a = D.ACCOUNTS.find((x) => x.login === f.u.value.trim().toLowerCase() && x.pwd === f.p.value);
       if (!a) { root.querySelector('[data-err]').innerHTML = '<div class="strip err">Identifiant ou mot de passe incorrect.</div>'; return; }
       if (a.space !== space) { root.querySelector('[data-err]').innerHTML = `<div class="strip warn">Ce compte appartient à l’${esc(SPACES[a.space].short)}. Redirection…</div>`; }
-      App.session = { login: a.login, space: a.space, farmerId: a.farmerId || null }; localStorage.setItem(SS_KEY, JSON.stringify(App.session));
+      App.session = { login: a.login, space: a.space, farmerId: a.farmerId || null }; LS.set(SS_KEY, JSON.stringify(App.session));
       App.log('Connexion', SPACES[a.space].short); App.go('#/' + a.space);
     };
   };
