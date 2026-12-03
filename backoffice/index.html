@@ -1,0 +1,1273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>COSIAS – Back-office Ministère et COSIAS (démo)</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230a6b3d'/%3E%3Ctext x='16' y='21' font-size='13' font-family='Arial' font-weight='700' fill='white' text-anchor='middle'%3ECS%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=Source+Serif+4:wght@600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f6f7; --surface:#fff; --text:#1d2d3e; --text2:#556b82; --border:#d9d9d9; --line:#e5e5e5;
+  --brand:#0070f2; --brand-d:#0064d9; --brand-l:#ebf8ff; --shell:#fff;
+  --pos:#256f3a; --pos-bg:#f5fae5; --crit:#aa5f00; --crit-bg:#fff8d6; --neg:#aa0808; --neg-bg:#ffeaf4;
+  --info:#0064d9; --info-bg:#e1f4ff; --neu:#556b82; --neu-bg:#eff1f2;
+  --radius:12px; --shadow:0 0 2px rgba(34,53,72,.15),0 2px 4px rgba(34,53,72,.12);
+  --shadow-h:0 0 2px rgba(34,53,72,.15),0 6px 16px rgba(34,53,72,.18);
+  --accent:#0070f2;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:Inter,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;font-size:14px;line-height:1.4}
+a{color:var(--brand-d);text-decoration:none} a:hover{text-decoration:underline}
+button{font-family:inherit;font-size:14px}
+.hidden{display:none!important}
+/* demo banner */
+.demo-banner{background:#1d2d3e;color:#fff;font-size:12px;text-align:center;padding:4px 12px;letter-spacing:.2px}
+.demo-banner b{color:#ffd36b}
+/* shell */
+.shell{height:52px;background:var(--shell);display:flex;align-items:center;gap:12px;padding:0 16px;box-shadow:0 1px 0 var(--line),0 2px 4px rgba(34,53,72,.06);position:sticky;top:0;z-index:50}
+.shell .logo{display:flex;align-items:center;gap:10px;cursor:pointer;user-select:none}
+.logo-mark{width:32px;height:32px;border-radius:8px;background:linear-gradient(135deg,#0a6b3d,#0070f2);display:grid;place-items:center;color:#fff;font-weight:800;font-size:13px;letter-spacing:.5px}
+.shell .title{font-weight:700;font-size:15px}
+.shell .space{font-size:13px;color:var(--text2);border-left:1px solid var(--border);padding-left:12px;margin-left:2px}
+.shell .grow{flex:1}
+.shell-search{display:flex;align-items:center;background:#eff1f2;border-radius:18px;padding:0 12px;height:34px;width:320px;max-width:30vw}
+.shell-search input{border:0;background:transparent;outline:0;flex:1;font-size:14px;color:var(--text)}
+.icon-btn{width:36px;height:36px;border-radius:8px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--text2);position:relative}
+.icon-btn:hover{background:#eaecee}
+.icon-btn .dot{position:absolute;top:5px;right:5px;background:#d20a0a;color:#fff;border-radius:9px;font-size:10px;min-width:16px;height:16px;line-height:16px;padding:0 4px;font-weight:700}
+.avatar{width:34px;height:34px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;cursor:pointer;border:2px solid #fff;box-shadow:0 0 0 1px var(--border)}
+.popover{position:absolute;right:12px;top:52px;background:#fff;border-radius:12px;box-shadow:var(--shadow-h);min-width:280px;z-index:60;padding:8px 0}
+.popover .ph{padding:12px 16px;border-bottom:1px solid var(--line)}
+.popover .pi{padding:10px 16px;cursor:pointer;display:flex;gap:10px;align-items:center}
+.popover .pi:hover{background:#f5f6f7}
+.notif{padding:10px 16px;border-bottom:1px solid var(--line);font-size:13px}
+.notif small{color:var(--text2)}
+/* page */
+.page{max-width:1440px;margin:0 auto;padding:16px 32px 48px}
+.page-head{padding:16px 0 8px}
+.crumbs{font-size:13px;color:var(--text2);margin-bottom:6px}
+.crumbs a{cursor:pointer}
+h1{font-size:22px;font-weight:700;margin:0}
+h2{font-size:17px;font-weight:700;margin:0 0 12px}
+h3{font-size:15px;font-weight:700;margin:0 0 8px}
+.sub{color:var(--text2);margin-top:4px}
+/* launchpad */
+.lp-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding:20px 0 4px;flex-wrap:wrap}
+.lp-hero h1{font-size:24px}
+.section-title{font-size:16px;font-weight:700;margin:28px 0 12px;display:flex;align-items:center;gap:8px}
+.tiles{display:flex;flex-wrap:wrap;gap:16px}
+.tile{width:176px;height:176px;background:var(--surface);border-radius:16px;box-shadow:var(--shadow);padding:16px;display:flex;flex-direction:column;cursor:pointer;transition:box-shadow .15s,transform .15s;position:relative;overflow:hidden}
+.tile:hover{box-shadow:var(--shadow-h);transform:translateY(-1px)}
+.tile:focus{outline:2px solid var(--brand);outline-offset:2px}
+.tile .t-title{font-size:14px;font-weight:600;line-height:1.3;max-height:2.6em;overflow:hidden}
+.tile .t-sub{font-size:12px;color:var(--text2);margin-top:4px;line-height:1.3;max-height:2.6em;overflow:hidden}
+.tile .t-body{flex:1;display:flex;align-items:flex-end;justify-content:space-between;gap:6px}
+.tile .t-kpi{font-size:32px;font-weight:300;line-height:1;color:var(--text)}
+.tile .t-kpi.pos{color:var(--pos)} .tile .t-kpi.crit{color:var(--crit)} .tile .t-kpi.neg{color:var(--neg)} .tile .t-kpi.info{color:var(--brand-d)}
+.tile .t-unit{font-size:12px;color:var(--text2);margin-left:2px}
+.tile .t-icon{color:var(--accent);opacity:.9}
+.tile .t-foot{font-size:12px;color:var(--text2);margin-top:8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tile.wide{width:368px}
+.tile .spark{height:46px;width:100%}
+.tile .badge-new{position:absolute;top:12px;right:12px;background:#d20a0a;color:#fff;font-size:11px;border-radius:9px;padding:1px 7px;font-weight:700}
+/* cards */
+.card{background:var(--surface);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px 20px;margin-bottom:16px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))} .g3{grid-template-columns:repeat(3,minmax(0,1fr))} .g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media(max-width:1000px){.g2,.g3,.g4{grid-template-columns:1fr}.shell-search{display:none}.page{padding:12px 14px 40px}.tile{width:calc(50% - 8px)}.tile.wide{width:100%}}
+.kpi{background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:14px 16px}
+.kpi .l{font-size:12px;color:var(--text2)} .kpi .v{font-size:26px;font-weight:300;margin-top:4px} .kpi .f{font-size:12px;color:var(--text2);margin-top:2px}
+/* filter bar & tables */
+.filterbar{background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:12px 16px;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap;margin:12px 0 16px}
+.field{display:flex;flex-direction:column;gap:4px;min-width:160px}
+.field label{font-size:12px;color:var(--text2)}
+.input,select,textarea{height:36px;border:1px solid #bcc3ca;border-radius:8px;padding:0 10px;font-size:14px;background:#fff;color:var(--text);font-family:inherit}
+textarea{height:auto;padding:8px 10px;min-height:72px}
+.input:focus,select:focus,textarea:focus{outline:0;border-color:var(--brand);box-shadow:0 0 0 1px var(--brand)}
+.btn{height:36px;border-radius:8px;border:1px solid #bcc3ca;background:#fff;color:var(--brand-d);padding:0 14px;cursor:pointer;font-weight:600;display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.btn:hover{background:#eaecee}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff} .btn.primary:hover{background:var(--brand-d)}
+.btn.accept{background:#fff;border-color:#256f3a;color:#256f3a} .btn.accept:hover{background:var(--pos-bg)}
+.btn.reject{background:#fff;border-color:#aa0808;color:#aa0808} .btn.reject:hover{background:var(--neg-bg)}
+.btn.ghost{border-color:transparent;background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.table-wrap{background:#fff;border-radius:12px;box-shadow:var(--shadow);overflow:auto}
+.table-toolbar{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line);gap:8px;flex-wrap:wrap}
+.table-toolbar .tt{font-weight:700}
+table{width:100%;border-collapse:collapse}
+th{font-size:13px;font-weight:600;color:var(--text2);text-align:left;padding:10px 16px;border-bottom:1px solid var(--line);background:#fff;white-space:nowrap;position:sticky;top:0}
+td{padding:11px 16px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr.click{cursor:pointer} tr.click:hover td{background:#f5f6f7}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.muted{color:var(--text2)} .small{font-size:12px}
+.pager{display:flex;justify-content:center;gap:8px;padding:12px;align-items:center;color:var(--text2)}
+.status{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.status:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.s-pos{color:var(--pos);background:var(--pos-bg)} .s-crit{color:var(--crit);background:var(--crit-bg)} .s-neg{color:var(--neg);background:var(--neg-bg)} .s-info{color:var(--info);background:var(--info-bg)} .s-neu{color:var(--neu);background:var(--neu-bg)}
+/* object page */
+.obj-head{background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:20px 24px;margin:12px 0 0}
+.obj-head .row{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap}
+.obj-head .attrs{display:flex;gap:40px;margin-top:16px;flex-wrap:wrap}
+.attr .l{font-size:12px;color:var(--text2)} .attr .v{font-size:14px;font-weight:600;margin-top:2px}
+.attr .v.big{font-size:22px;font-weight:300}
+.anchors{display:flex;gap:4px;border-bottom:1px solid var(--line);margin:0 0 16px;background:#fff;border-radius:0 0 12px 12px;padding:0 16px;box-shadow:0 2px 2px rgba(34,53,72,.08)}
+.anchors a{padding:12px 12px;color:var(--text2);font-weight:600;cursor:pointer;border-bottom:3px solid transparent}
+.anchors a.on{color:var(--brand-d);border-color:var(--brand)}
+.anchors a:hover{text-decoration:none;color:var(--text)}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px 24px}
+.fv .l{font-size:12px;color:var(--text2)} .fv .v{margin-top:2px}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.footer-bar{position:sticky;bottom:0;background:#fff;box-shadow:0 -2px 6px rgba(34,53,72,.1);padding:10px 32px;display:flex;justify-content:flex-end;gap:8px;margin:0 -32px}
+/* timeline */
+.timeline{position:relative;padding-left:22px}
+.timeline:before{content:"";position:absolute;left:7px;top:4px;bottom:4px;width:2px;background:var(--line)}
+.tl{position:relative;padding:0 0 16px}
+.tl:before{content:"";position:absolute;left:-20px;top:3px;width:12px;height:12px;border-radius:50%;background:#fff;border:2px solid var(--brand)}
+.tl.done:before{background:var(--pos);border-color:var(--pos)} .tl.late:before{background:var(--neg);border-color:var(--neg)} .tl.sim:before{border-style:dashed;border-color:#8396a8}
+.tl .d{font-size:12px;color:var(--text2)} .tl .t{font-weight:600}
+/* progress */
+.bar{height:8px;background:#e5e9ed;border-radius:4px;overflow:hidden}
+.bar>i{display:block;height:100%;background:var(--brand);border-radius:4px}
+.bar.pos>i{background:#30914c}.bar.crit>i{background:#e76500}.bar.neg>i{background:#d20a0a}
+/* message strip, toast, dialog */
+.strip{border-radius:8px;padding:10px 14px;margin:12px 0;font-size:13px;border:1px solid}
+.strip.info{background:var(--info-bg);border-color:#a6d2f5;color:#0a3d6e}.strip.warn{background:var(--crit-bg);border-color:#f0d070;color:#5c3a00}.strip.ok{background:var(--pos-bg);border-color:#b6dba0;color:#1f4f2a}.strip.err{background:var(--neg-bg);border-color:#f5b0c8;color:#6b0505}
+.toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:rgba(29,45,62,.95);color:#fff;padding:12px 20px;border-radius:10px;z-index:200;font-size:14px;box-shadow:var(--shadow-h);max-width:90vw}
+.dlg-back{position:fixed;inset:0;background:rgba(29,45,62,.4);z-index:150;display:grid;place-items:center;padding:16px}
+.dlg{background:#fff;border-radius:16px;box-shadow:var(--shadow-h);width:560px;max-width:100%;max-height:90vh;display:flex;flex-direction:column}
+.dlg .dh{padding:16px 20px;font-weight:700;font-size:16px;border-bottom:1px solid var(--line)}
+.dlg .db{padding:16px 20px;overflow:auto}
+.dlg .df{padding:12px 20px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:8px}
+/* login */
+.login-wrap{min-height:calc(100vh - 26px);display:grid;grid-template-columns:1.1fr 1fr}
+.login-art{background:linear-gradient(160deg,#08402a 0%,#0a6b3d 45%,#0064d9 100%);color:#fff;padding:56px;display:flex;flex-direction:column;justify-content:space-between;position:relative;overflow:hidden}
+.login-art h1{font-size:34px;line-height:1.15;max-width:520px}
+.login-art p{opacity:.9;max-width:520px;font-size:15px}
+.login-art .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;max-width:560px}
+.login-art .facts div{background:rgba(255,255,255,.12);border-radius:12px;padding:12px}
+.login-art .facts b{display:block;font-size:22px;font-weight:600}
+.login-form{display:flex;align-items:center;justify-content:center;padding:32px}
+.login-card{width:420px;max-width:100%}
+.space-pick{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px;margin:16px 0}
+.space-pick button{border:1px solid #bcc3ca;background:#fff;border-radius:10px;padding:10px 6px;cursor:pointer;font-weight:600;color:var(--text);font-size:13px;display:flex;flex-direction:column;align-items:center;gap:6px}
+.space-pick button.on{border-color:var(--brand);box-shadow:0 0 0 1px var(--brand);background:var(--brand-l);color:var(--brand-d)}
+.login-card .field{margin-bottom:12px}
+.login-card .input{width:100%}
+.demo-accts{margin-top:18px;font-size:12px;color:var(--text2)}
+.demo-accts .acc{display:flex;justify-content:space-between;padding:6px 8px;border-radius:6px;cursor:pointer}
+.demo-accts .acc:hover{background:#eff1f2}
+@media(max-width:900px){.login-wrap{grid-template-columns:1fr}.login-art{padding:28px}.login-art .facts{display:none}}
+/* charts */
+.chart-legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--text2);margin-top:8px}
+.chart-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.region-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+@media(max-width:1000px){.region-grid{grid-template-columns:1fr 1fr}}
+.region{background:#fff;border-radius:12px;box-shadow:var(--shadow);padding:14px}
+.region .n{font-weight:700} .region .z{font-size:12px;color:var(--text2)}
+.chip{display:inline-block;background:#eff1f2;border-radius:12px;padding:2px 10px;font-size:12px;margin:2px 4px 2px 0}
+.agr-card{background:linear-gradient(135deg,#0a6b3d,#0d8a50);color:#fff;border-radius:16px;padding:20px;position:relative;overflow:hidden}
+.agr-card .qr{position:absolute;right:18px;top:18px;width:84px;height:84px;background:#fff;border-radius:8px;padding:6px}
+.agr-card small{opacity:.85}
+.empty{padding:32px;text-align:center;color:var(--text2)}
+.seg{display:inline-flex;background:#eff1f2;border-radius:8px;padding:2px}
+.seg button{border:0;background:transparent;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;color:var(--text2)}
+.seg button.on{background:#fff;color:var(--brand-d);box-shadow:var(--shadow)}
+/* Habillage institutionnel (couleurs nationales, sans emblème officiel) */
+:root{--sn-green:#00853f;--sn-yellow:#fdef42;--sn-red:#e31b23;--sn-deep:#0b3d24}
+.tricolor{height:4px;background:linear-gradient(90deg,var(--sn-green) 0 33.33%,var(--sn-yellow) 33.33% 66.66%,var(--sn-red) 66.66% 100%)}
+.demo-banner{background:var(--sn-deep)}
+.space-ministere .shell{background:var(--sn-deep);box-shadow:none}
+.space-ministere .shell .title,.space-ministere .shell .space{color:#fff}
+.space-ministere .shell .space{border-color:rgba(255,255,255,.3)}
+.space-ministere .shell .icon-btn{color:#e6efe9}.space-ministere .shell .icon-btn:hover{background:rgba(255,255,255,.12)}
+.space-ministere .shell-search{background:rgba(255,255,255,.14)}.space-ministere .shell-search input{color:#fff}.space-ministere .shell-search input::placeholder{color:#cfe0d6}.space-ministere .shell-search svg{color:#cfe0d6}
+.space-ministere .logo-mark{background:#fff;color:var(--sn-green)}
+.space-ministere{--brand:#00853f;--brand-d:#006b33;--brand-l:#e8f5ee}
+.space-ministere .lp-hero h1,.space-ministere .page-head h1,.space-ministere .obj-head h1{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.2px}
+.space-ministere .section-title{border-left:4px solid var(--sn-green);padding-left:10px}
+.space-ministere .tile{border-top:3px solid var(--sn-green)}
+.logo-mark{background:linear-gradient(135deg,var(--sn-green),#0070f2)}
+.login-art{background:linear-gradient(165deg,#062b19 0%,var(--sn-deep) 40%,#00853f 100%)}
+.login-art:after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,var(--sn-green) 0 33.33%,var(--sn-yellow) 33.33% 66.66%,var(--sn-red) 66.66% 100%)}
+.login-art .star{position:absolute;right:-60px;top:40px;width:320px;height:320px;opacity:.07}
+.site-foot{border-top:1px solid var(--line);margin-top:32px;padding:16px 32px;font-size:12px;color:var(--text2);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:1440px;margin-left:auto;margin-right:auto}
+/* ===== Accueil public usagers ===== */
+.lp{--g:#00853f;--gd:#0b3d24;--y:#fdef42;--r:#e31b23;background:#fff;color:#16261b}
+.lp-in{max-width:1200px;margin:0 auto}
+.lp-nav{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.96);backdrop-filter:blur(6px);display:flex;align-items:center;gap:20px;padding:12px max(4vw,16px);box-shadow:0 1px 0 #e6ebe7}
+.lp-brand{display:flex;gap:10px;align-items:center;color:#16261b;text-decoration:none!important}
+.lp-brand b{display:block;font-size:16px}.lp-brand small{display:block;font-size:12px;color:#5b6b60}
+.lp-nav nav{display:flex;gap:18px;flex:1;justify-content:center;flex-wrap:wrap}
+.lp-nav nav a{color:#2d3d32;font-weight:600;font-size:14px}
+.lp-cta{display:flex;gap:8px}
+.lp .btn.primary{background:var(--g);border-color:var(--g);color:#fff}.lp .btn.primary:hover{background:#006b33}
+.lp .btn{color:var(--g);border-color:#b9cfc0}
+.btn.lg{height:48px;padding:0 22px;font-size:15px;border-radius:10px}
+.btn.ghost-w{background:transparent;color:#fff!important;border-color:rgba(255,255,255,.6)}.btn.ghost-w:hover{background:rgba(255,255,255,.1)}
+.lp-hero{background:linear-gradient(160deg,#062b19 0%,var(--gd) 45%,#00853f 100%);color:#fff;padding:clamp(32px,6vw,80px) max(4vw,16px);position:relative;overflow:hidden}
+.lp-hero:after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,var(--g) 0 33.33%,var(--y) 33.33% 66.66%,var(--r) 66.66% 100%)}
+.lp-hero-in{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:1.05fr 1fr;gap:48px;align-items:center}
+.lp-hero h1{font-size:clamp(32px,4.4vw,52px);line-height:1.06;margin:18px 0 16px;font-weight:800;letter-spacing:-.5px;text-wrap:balance}
+.lp-hero p{font-size:17px;line-height:1.6;opacity:.92;max-width:560px}
+.lp-pill{display:inline-flex;gap:8px;align-items:center;background:rgba(253,239,66,.16);color:var(--y);border:1px solid rgba(253,239,66,.4);padding:6px 12px;border-radius:20px;font-size:13px;font-weight:600}
+.lp-hero-cta{display:flex;gap:12px;flex-wrap:wrap;margin-top:24px}
+.lp-mini{display:flex;gap:28px;margin-top:32px;flex-wrap:wrap}.lp-mini b{display:block;font-size:20px;color:var(--y)}.lp-mini span{font-size:13px;opacity:.85}
+.lp-art{width:100%;height:auto;display:block;border-radius:28px;box-shadow:0 30px 60px rgba(0,0,0,.35)}
+.lp-band{padding:clamp(40px,6vw,88px) max(4vw,16px)}
+.lp-alt{background:#f3f7f2}
+.lp-stats{background:var(--y);padding:28px max(4vw,16px)}
+.lp-stat-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}.lp-stat-grid b{display:block;font-size:36px;font-weight:800;color:var(--gd)}.lp-stat-grid span{font-size:14px;color:#3a3a1a}
+.lp-h2{font-size:clamp(26px,3vw,38px);line-height:1.1;margin:0 0 10px;letter-spacing:-.3px}
+.lp-lead{font-size:17px;color:#4d5d52;margin:0 0 28px}
+.lp-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px}
+.lp-step{background:#fff;border:1px solid #e3eae4;border-radius:18px;padding:22px;position:relative}
+.lp-step h3{font-size:17px;margin:14px 0 6px}.lp-step p{margin:0;color:#4d5d52;font-size:15px;line-height:1.55}
+.lp-num{position:absolute;top:18px;right:20px;font-size:40px;font-weight:800;color:#e8efe9;line-height:1}
+.lp-ic{width:48px;height:48px;border-radius:14px;background:#e6f4ec;color:var(--g);display:inline-grid;place-items:center;flex:none}
+.lp-perks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:20px}
+.lp-perk{display:flex;gap:14px;background:#fff;border-radius:16px;padding:20px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.lp-perk h3{font-size:16px;margin:2px 0 4px}.lp-perk p{margin:0;font-size:14.5px;color:#4d5d52;line-height:1.5}
+.lp-two{display:grid;grid-template-columns:1.2fr 1fr;gap:40px;align-items:start}
+.lp-table{width:100%;border-collapse:collapse;font-size:15px}.lp-table th{font-size:13px;color:#5b6b60;border-bottom:2px solid #e3eae4;background:transparent;position:static}.lp-table td{border-bottom:1px solid #eef2ee;padding:12px 16px}
+.lp-sim{background:var(--gd);color:#fff;border-radius:20px;padding:24px}
+.lp-sim h3{font-size:20px;margin:0 0 14px}.lp-sim label{color:#cfe0d6}.lp-sim select{width:100%;height:44px}.lp-sim .field{margin-bottom:14px}
+.lp-sim input[type=range]{width:100%;accent-color:var(--y)}
+.lp-res{display:grid;gap:8px;background:rgba(255,255,255,.08);border-radius:12px;padding:14px}
+.lp-res div{display:flex;justify-content:space-between;gap:10px;font-size:14px}.lp-res span{opacity:.85}.lp-res .pos{color:#9be3b4}
+.lp-res .big{border-top:1px solid rgba(255,255,255,.2);padding-top:10px;font-size:18px}.lp-res .big b{color:var(--y);font-size:22px}
+.lp-regions{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px}
+.lp-reg{background:#fff;border-radius:16px;padding:18px;border-top:5px solid var(--c);display:flex;flex-direction:column;gap:4px}
+.lp-reg b{font-size:18px}.lp-reg span{font-size:13px;color:#5b6b60}.lp-reg em{font-style:normal;font-weight:600;margin-top:8px}.lp-reg small{color:#5b6b60}
+.lp-narrow{max-width:820px}
+.lp-faq{border-bottom:1px solid #e3eae4;padding:16px 0}.lp-faq summary{font-weight:700;font-size:16px;cursor:pointer}.lp-faq p{color:#4d5d52;margin:10px 0 0;line-height:1.6}
+.lp-final{background:linear-gradient(135deg,var(--gd),#00853f);color:#fff;text-align:center;padding:64px 16px}.lp-final h2{font-size:clamp(26px,3vw,38px);margin:0 0 8px}.lp-final p{opacity:.9;font-size:17px}
+.lp-foot{background:#0a2416;color:#b8cbbf;font-size:13px;padding:22px max(4vw,16px)}.lp-foot .lp-in{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}.lp-foot b{color:#fff}
+@media(max-width:1000px){.lp-hero-in,.lp-two{grid-template-columns:1fr}.lp-steps,.lp-perks{grid-template-columns:1fr 1fr}.lp-regions{grid-template-columns:1fr 1fr}.lp-nav nav{display:none}.lp-stat-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.lp-steps,.lp-perks,.lp-regions{grid-template-columns:1fr}.lp-cta .btn:first-child{display:none}.lp-mini{gap:16px}}
+
+</style>
+</head>
+<body>
+<div class="demo-banner"><b>ENVIRONNEMENT DE DÉMONSTRATION</b> · Démonstration COSIAS · Pas un site officiel de l’État · Données fictives · Scénario : année 1 d’exploitation, campagne d’hivernage 2027</div>
+<div class="tricolor"></div>
+<div id="app"></div>
+<script>window.COSIAS_MODE='backoffice';</script>
+<script>
+/* COSIAS – Plateforme de démonstration. Toutes les données sont fictives,
+   dérivées des hypothèses du dossier (Fiche PPP, OIPR, modèle financier V4). */
+(function () {
+  'use strict';
+  const DEMO_DATE = '2027-08-14';
+
+  // ---------- Comptes de démonstration (identifiants de test uniquement) ----------
+  const ACCOUNTS = [
+    { login: 'masae.dmer', pwd: 'Demo-Masae-2027', space: 'ministere', name: 'Aminata Sarr', role: 'Chef de division – DMER', perms: ['agrement', 'quota', 'attestation', 'qualite', 'contrat'], region: null },
+    { login: 'masae.daf', pwd: 'Demo-Daf-2027', space: 'ministere', name: 'Ousmane Faye', role: 'DAF – Ordonnancement du forfait', perms: ['paiement', 'attestation', 'contrat'], region: null },
+    { login: 'masae.sddr.kaolack', pwd: 'Demo-Sddr-2027', space: 'ministere', name: 'Fatou Diouf', role: 'Agent SDDR – Kaolack', perms: ['agrement'], region: 'Kaolack' },
+    { login: 'cosias.admin', pwd: 'Demo-Cosias-2027', space: 'cosias', name: 'Mamadou Ndiaye', role: 'Administrateur plateforme', perms: ['all'], region: null },
+    { login: 'cosias.exploitation', pwd: 'Demo-Exploit-2027', space: 'cosias', name: 'Ibrahima Ba', role: 'Responsable exploitation (OUMOU GROUP)', perms: ['missions', 'flotte', 'reservations'], region: null },
+    { login: 'cosias.maintenance', pwd: 'Demo-Sismar-2027', space: 'cosias', name: 'Cheikh Mbaye', role: 'Chef d’atelier maintenance (SISMAR)', perms: ['maintenance', 'flotte'], region: null },
+    { login: 'cosias.finance', pwd: 'Demo-Finance-2027', space: 'cosias', name: 'Awa Gueye', role: 'Directrice administrative et financière', perms: ['facturation', 'finance'], region: null },
+    { login: 'agri.diop', pwd: 'Demo-Agri-2027', space: 'agriculteur', name: 'Moussa Diop', role: 'Producteur individuel – Kaolack', farmerId: 'AGR-27-00001' },
+    { login: 'agri.gie.ziguinchor', pwd: 'Demo-Gie-2027', space: 'agriculteur', name: 'GIE Femmes de Bignona', role: 'GIE (32 membres) – Ziguinchor', farmerId: 'AGR-27-00002' },
+    { login: 'agri.coop.dagana', pwd: 'Demo-Coop-2027', space: 'agriculteur', name: 'Coopérative rizicole de Dagana', role: 'Coopérative – Saint-Louis', farmerId: 'AGR-27-00003' },
+  ];
+
+  // ---------- Référentiels ----------
+  const REGIONS = [
+    { code: 'THS', name: 'Thiès', zone: 'Niayes / Centre principal', centre: 'Centre principal de Thiès', tractors: 120, moto: 70, color: '#0070f2' },
+    { code: 'KLK', name: 'Kaolack', zone: 'Bassin arachidier', centre: 'CRC 2 – Kaolack', tractors: 140, moto: 90, color: '#30914c' },
+    { code: 'STL', name: 'Saint-Louis', zone: 'Vallée du Fleuve', centre: 'CRC 1 – Saint-Louis', tractors: 110, moto: 80, color: '#7858ff' },
+    { code: 'TAM', name: 'Tambacounda', zone: 'Tamba-Kédougou / Casamance orientale', centre: 'CRC 3 – Tambacounda', tractors: 80, moto: 50, color: '#e76500' },
+    { code: 'ZIG', name: 'Ziguinchor', zone: 'Casamance / Kolda', centre: 'CRC 4 – Ziguinchor', tractors: 70, moto: 60, color: '#c0399f' },
+  ];
+  const COMMUNES = {
+    'Thiès': ['Tivaouane', 'Mboro', 'Pout', 'Khombole', 'Notto', 'Mékhé'],
+    'Kaolack': ['Nioro du Rip', 'Kahone', 'Gandiaye', 'Ndoffane', 'Médina Sabakh', 'Paoskoto'],
+    'Saint-Louis': ['Dagana', 'Richard-Toll', 'Ross Béthio', 'Podor', 'Rao', 'Ndiayène Pendao'],
+    'Tambacounda': ['Koumpentoum', 'Goudiry', 'Maka Colibantang', 'Dialacoto', 'Kédougou', 'Bakel'],
+    'Ziguinchor': ['Bignona', 'Oussouye', 'Kolda', 'Sédhiou', 'Diouloulou', 'Niaguis'],
+  };
+  const CULTURES = {
+    'Thiès': ['Maraîchage', 'Arachide', 'Mil', 'Niébé'],
+    'Kaolack': ['Arachide', 'Mil', 'Maïs', 'Sorgho'],
+    'Saint-Louis': ['Riz irrigué', 'Oignon', 'Tomate', 'Maïs'],
+    'Tambacounda': ['Coton', 'Maïs', 'Arachide', 'Sorgho'],
+    'Ziguinchor': ['Riz pluvial', 'Arachide', 'Maïs', 'Mil'],
+  };
+  // Grille tarifaire – modèle financier V4, scénario Base (FCFA/heure)
+  const TARIFS = [
+    { code: 'T75', label: 'Tracteur 75 CV', type: 'Tracteur', cv: 75, tarif: 30000, qty: 156, prix: 12524526 },
+    { code: 'T85', label: 'Tracteur 85 CV', type: 'Tracteur', cv: 85, tarif: 35000, qty: 156, prix: 13351086 },
+    { code: 'T95', label: 'Tracteur 95 CV', type: 'Tracteur', cv: 95, tarif: 45000, qty: 130, prix: 15438150 },
+    { code: 'T105', label: 'Tracteur 105 CV', type: 'Tracteur', cv: 105, tarif: 60000, qty: 78, prix: 15954750 },
+    { code: 'MOT', label: 'Motoculteur 7-15 CV', type: 'Motoculteur', cv: 12, tarif: 7000, qty: 350, prix: 3372000 },
+  ];
+  const OUTILS = [
+    { code: 'OFF', label: 'Offset (pulvériseur)', tarif: 15000 },
+    { code: 'SEM', label: 'Semoir', tarif: 5000 },
+    { code: 'CHA', label: 'Charrue', tarif: 7500 },
+    { code: 'REM', label: 'Remorque 5T', tarif: 0 },
+  ];
+  const OPERATIONS = [
+    { code: 'LAB', label: 'Labour', engin: 'T85', outil: 'CHA', hHa: 2.0 },
+    { code: 'OFS', label: 'Offsetage / pulvérisage', engin: 'T95', outil: 'OFF', hHa: 1.2 },
+    { code: 'SEM', label: 'Semis mécanisé', engin: 'T75', outil: 'SEM', hHa: 0.8 },
+    { code: 'BIL', label: 'Billonnage', engin: 'T85', outil: 'CHA', hHa: 1.5 },
+    { code: 'PDB', label: 'Préparation de bas-fonds (motoculteur)', engin: 'MOT', outil: null, hHa: 6 },
+    { code: 'TRA', label: 'Transport de récolte', engin: 'T75', outil: 'REM', hHa: 0.5 },
+  ];
+  const PART_ETAT = 0.5; // Modèle V4 : subvention État = 50 % des revenus usagers
+
+  // ---------- Générateur pseudo-aléatoire déterministe ----------
+  let seed = 20270814;
+  const rnd = () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+  const pick = (a) => a[Math.floor(rnd() * a.length)];
+  const between = (a, b) => Math.floor(a + rnd() * (b - a + 1));
+  const pad = (n, l) => String(n).padStart(l, '0');
+  const addDays = (iso, d) => { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + d); return t.toISOString().slice(0, 10); };
+
+  const PRENOMS = ['Moussa', 'Mamadou', 'Ibrahima', 'Cheikh', 'Abdoulaye', 'Ousmane', 'Modou', 'Aliou', 'Babacar', 'Serigne', 'Pape', 'Lamine', 'Malick', 'Saliou', 'Assane', 'Fatou', 'Aminata', 'Awa', 'Mariama', 'Khady', 'Ndeye', 'Aïssatou', 'Coumba', 'Rokhaya', 'Seynabou', 'Bineta', 'Adama', 'Souleymane', 'El Hadji', 'Djibril'];
+  const NOMS = ['Diop', 'Ndiaye', 'Fall', 'Sow', 'Ba', 'Gueye', 'Sarr', 'Faye', 'Diouf', 'Cissé', 'Mbaye', 'Kane', 'Thiam', 'Diallo', 'Sy', 'Seck', 'Niang', 'Ndao', 'Diatta', 'Badji', 'Sané', 'Coly', 'Camara', 'Touré', 'Dramé', 'Mané', 'Wade', 'Dieng', 'Lo', 'Sène'];
+  const fullName = () => pick(PRENOMS) + ' ' + pick(NOMS);
+  const phone = () => '7' + pick(['7', '8', '6', '0']) + ' ' + between(100, 999) + ' ' + pad(between(0, 99), 2) + ' ' + pad(between(0, 99), 2);
+
+  function build() {
+    seed = 20270814;
+    // ----- Agriculteurs agréés -----
+    const farmers = [];
+    const fixed = [
+      { id: 'AGR-27-00001', nom: 'Moussa Diop', type: 'Individuel', region: 'Kaolack', commune: 'Nioro du Rip', culture: 'Arachide', sup: 12, membres: 1, tel: '77 412 08 33', quota: 60, used: 22, femmes: false },
+      { id: 'AGR-27-00002', nom: 'GIE Femmes de Bignona', type: 'GIE', region: 'Ziguinchor', commune: 'Bignona', culture: 'Riz pluvial', sup: 48, membres: 32, tel: '78 560 11 20', quota: 240, used: 96, femmes: true },
+      { id: 'AGR-27-00003', nom: 'Coopérative rizicole de Dagana', type: 'Coopérative', region: 'Saint-Louis', commune: 'Dagana', culture: 'Riz irrigué', sup: 310, membres: 118, tel: '76 233 45 90', quota: 900, used: 512, femmes: false },
+    ];
+    fixed.forEach((f) => farmers.push(Object.assign({ statut: 'Agréé', dateAgr: '2027-03-0' + between(1, 9), ninea: null, cni: '1' + between(100, 999) + between(1970, 2000) + pad(between(0, 99999), 5) }, f)));
+    for (let i = 4; i <= 260; i++) {
+      const r = REGIONS[i % 5].name;
+      const t = rnd() < 0.68 ? 'Individuel' : rnd() < 0.6 ? 'GIE' : 'Coopérative';
+      const sup = t === 'Individuel' ? between(3, 25) : t === 'GIE' ? between(20, 80) : between(80, 400);
+      const quota = Math.round(sup * 4 / 10) * 10 + 20;
+      const femmes = t === 'GIE' ? rnd() < 0.5 : rnd() < 0.18;
+      farmers.push({
+        id: 'AGR-27-' + pad(i, 5),
+        nom: t === 'Individuel' ? fullName() : (t === 'GIE' ? 'GIE ' + pick(['Bokk Jom', 'Jappo', 'And Liggey', 'Dimbali', 'Book Diom', 'Takku Liggey', 'Femmes de', 'Jeunes de']) + ' ' + pick(COMMUNES[r]) : 'Coopérative agricole de ' + pick(COMMUNES[r])),
+        type: t, region: r, commune: pick(COMMUNES[r]), culture: pick(CULTURES[r]), sup, membres: t === 'Individuel' ? 1 : t === 'GIE' ? between(10, 60) : between(40, 250),
+        tel: phone(), quota, used: Math.min(quota, Math.round(quota * (0.15 + rnd() * 0.75))), femmes,
+        statut: rnd() < 0.04 ? 'Suspendu' : 'Agréé', dateAgr: addDays('2027-02-01', between(0, 150)),
+        cni: '1' + between(100, 999) + between(1965, 2004) + pad(between(0, 99999), 5),
+      });
+    }
+    // ----- Demandes d'agrément -----
+    const demandes = [];
+    for (let i = 1; i <= 22; i++) {
+      const r = REGIONS[(i * 3) % 5].name; const t = rnd() < 0.6 ? 'Individuel' : rnd() < 0.5 ? 'GIE' : 'Coopérative';
+      const sup = t === 'Individuel' ? between(3, 20) : between(25, 250);
+      const st = i <= 9 ? 'Soumise' : i <= 15 ? 'En instruction' : i <= 19 ? 'Approuvée' : 'Rejetée';
+      demandes.push({
+        id: 'DAG-27-' + pad(400 + i, 4), nom: t === 'Individuel' ? fullName() : (t === 'GIE' ? 'GIE ' + pick(['Ande Sopi', 'Liggeyal Ndaw', 'Jappale', 'Femmes rurales']) + ' de ' + pick(COMMUNES[r]) : 'Coopérative de ' + pick(COMMUNES[r])),
+        type: t, region: r, commune: pick(COMMUNES[r]), culture: pick(CULTURES[r]), sup, membres: t === 'Individuel' ? 1 : between(12, 120),
+        tel: phone(), date: addDays(DEMO_DATE, -between(1, 40)), statut: st, pieces: ['Pièce d’identité / NINEA', 'Attestation d’exploitation (mairie)', t === 'Individuel' ? 'Plan de parcelle' : 'Liste des membres'],
+        avisSddr: st === 'Soumise' ? null : pick(['Favorable', 'Favorable', 'Favorable sous réserve de visite terrain']), motif: st === 'Rejetée' ? pick(['Exploitation hors zone de couverture Phase 1', 'Pièces justificatives incomplètes']) : null,
+        quotaPropose: Math.round(sup * 4 / 10) * 10 + 20,
+      });
+    }
+    // ----- Flotte -----
+    const fleet = [];
+    let n = 0;
+    const drivers = [];
+    for (let d = 1; d <= 180; d++) drivers.push({ id: 'CND-' + pad(d, 3), nom: fullName(), tel: phone(), contrat: d <= 90 ? 'CDI' : 'CDD saisonnier', region: REGIONS[d % 5].name, permis: 'Catégorie ' + pick(['C', 'C', 'C/E']), heures: between(180, 620) });
+    TARIFS.forEach((tp) => {
+      for (let i = 0; i < tp.qty; i++) {
+        n++;
+        // répartition régionale proportionnelle
+        let acc = 0; const key = tp.type === 'Tracteur' ? 'tractors' : 'moto'; const tot = REGIONS.reduce((s, r) => s + r[key], 0);
+        const x = rnd() * tot; let reg = REGIONS[0];
+        for (const r of REGIONS) { acc += r[key]; if (x <= acc) { reg = r; break; } }
+        const p = rnd();
+        const statut = p < 0.60 ? 'En mission' : p < 0.915 ? 'Disponible' : p < 0.975 ? 'En maintenance' : 'Immobilisé';
+        const h = between(140, 520);
+        fleet.push({
+          id: (tp.type === 'Tracteur' ? 'TR-' : 'MC-') + tp.code.replace('T', '').replace('MOT', '') + (tp.type === 'Tracteur' ? '-' : '') + pad(n, 4),
+          modele: tp.type === 'Tracteur' ? 'ALBAYRAK ' + tp.cv + ' CV' : 'Motoculteur 12 CV', type: tp.type, code: tp.code, cv: tp.cv,
+          serie: 'ALB' + between(2026100, 2026999) + pad(n, 3), region: reg.name, centre: reg.centre, statut,
+          heures: h, prochaineRevision: Math.ceil(h / 250) * 250, gps: tp.type === 'Tracteur' ? (rnd() < 0.97 ? 'Actif' : 'Signal perdu') : 'Sans GPS',
+          lat: (12.6 + rnd() * 3.6).toFixed(4), lng: (-16.7 + rnd() * 4.5).toFixed(4),
+          conducteur: tp.type === 'Tracteur' ? pick(drivers).id : null, miseService: addDays('2027-01-04', between(0, 40)), dispo: Math.round(88 + rnd() * 11),
+        });
+      }
+    });
+    // ----- Réservations / prestations -----
+    const resas = [];
+    const statuses = ['Soumise', 'Confirmée', 'Planifiée', 'En cours', 'Réalisée', 'Réalisée', 'Réalisée', 'Attestée', 'Attestée', 'Annulée'];
+    for (let i = 1; i <= 180; i++) {
+      const f = i <= 6 ? farmers[(i - 1) % 3] : pick(farmers.slice(3));
+      const op = pick(OPERATIONS); const tar = TARIFS.find((t) => t.code === op.engin); const outil = OUTILS.find((o) => o.code === op.outil);
+      const ha = Math.max(1, Math.min(f.sup, between(1, Math.max(2, Math.round(f.sup / 3)))));
+      const hrs = Math.max(2, Math.round(ha * op.hHa));
+      const st = i <= 6 ? ['Réalisée', 'Planifiée', 'Attestée', 'Soumise', 'En cours', 'Confirmée'][i - 1] : pick(statuses);
+      const date = st === 'Soumise' || st === 'Confirmée' || st === 'Planifiée' ? addDays(DEMO_DATE, between(1, 15)) : st === 'En cours' ? DEMO_DATE : addDays(DEMO_DATE, -between(1, 75));
+      const eq = fleet.find((e) => e.code === op.engin && e.region === f.region) || fleet[0];
+      const montant = hrs * (tar.tarif + (outil ? outil.tarif : 0));
+      resas.push({
+        id: 'PRS-27-' + pad(1000 + i, 5), farmerId: f.id, farmer: f.nom, region: f.region, commune: f.commune, operation: op.label, opCode: op.code,
+        engin: tar.label, outil: outil ? outil.label : '—', ha, heures: hrs, heuresReelles: ['Réalisée', 'Attestée'].includes(st) ? Math.max(1, hrs + between(-1, 1)) : null,
+        date, statut: st, equipement: ['Planifiée', 'En cours', 'Réalisée', 'Attestée'].includes(st) ? eq.id : null,
+        conducteur: ['Planifiée', 'En cours', 'Réalisée', 'Attestée'].includes(st) ? eq.conducteur : null,
+        montant, partEtat: Math.round(montant * PART_ETAT), partUsager: Math.round(montant * (1 - PART_ETAT)),
+        paiement: st === 'Soumise' ? 'En attente' : st === 'Annulée' ? 'Remboursé' : (rnd() < 0.9 ? 'Payé' : 'En attente'),
+        canal: pick(['Wave', 'Orange Money', 'Wave', 'Coopérative', 'Free Money']), creeLe: addDays(date, -between(2, 12)),
+        note: ['Réalisée', 'Attestée'].includes(st) ? between(3, 5) : null,
+      });
+    }
+    // ----- Maintenance -----
+    const ots = [];
+    const pannes = ['Révision 250 h', 'Révision 500 h', 'Fuite hydraulique', 'Remplacement embrayage', 'Courroie alternateur', 'Pneumatique arrière', 'Injecteurs', 'Boîtier GPS défaillant', 'Disques offset usés', 'Démarreur', 'Filtre à gasoil colmaté', 'Surchauffe moteur'];
+    fleet.filter((e) => e.statut === 'En maintenance' || e.statut === 'Immobilisé').slice(0, 70).forEach((e, i) => {
+      const p = pick(pannes);
+      ots.push({ id: 'OT-27-' + pad(3000 + i, 5), equipement: e.id, modele: e.modele, region: e.region, centre: e.centre, type: p.startsWith('Révision') ? 'Préventive' : 'Corrective', objet: p,
+        priorite: e.statut === 'Immobilisé' ? 'Haute' : pick(['Moyenne', 'Basse', 'Haute']), statut: e.statut === 'Immobilisé' ? pick(['Attente pièces', 'Diagnostic']) : pick(['En cours', 'Planifié', 'En cours']),
+        ouvert: addDays(DEMO_DATE, -between(0, 12)), technicien: fullName(), cout: between(45, 950) * 1000 });
+    });
+    for (let i = 0; i < 40; i++) {
+      const e = pick(fleet); ots.push({ id: 'OT-27-' + pad(3100 + i, 5), equipement: e.id, modele: e.modele, region: e.region, centre: e.centre, type: rnd() < 0.6 ? 'Préventive' : 'Corrective', objet: pick(pannes), priorite: pick(['Moyenne', 'Basse']), statut: 'Clôturé', ouvert: addDays(DEMO_DATE, -between(15, 180)), technicien: fullName(), cout: between(45, 700) * 1000 });
+    }
+    // ----- Attestations mensuelles de service fait & forfait -----
+    const mois = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+    const heuresMois = [6200, 5400, 7900, 11800, 16500, 27400, 31800, 0, 0, 0, 0, 0];
+    const attestations = mois.map((m, i) => {
+      const st = i < 6 ? 'Payée' : i === 6 ? 'Soumise au MASAE' : i === 7 ? 'En cours de période' : 'À venir';
+      const h = heuresMois[i];
+      return { id: 'ASF-2027-' + pad(i + 1, 2), mois: m + ' 2027', idx: i, heures: h, prestations: Math.round(h / 9.5), agriculteurs: Math.round(h / 14),
+        dispo: i < 7 ? (91 + (i * 7) % 6) : null, forfait: 1000000000, penalite: i === 2 ? 18000000 : i === 5 ? 6500000 : 0, statut: st,
+        soumis: i <= 6 ? '2027-' + pad(i + 2, 2) + '-05' : null, valide: i < 6 ? '2027-' + pad(i + 2, 2) + '-' + (12 + i) : null, paye: i < 6 ? '2027-' + pad(i + 2, 2) + '-' + (24 + (i % 4)) : null };
+    });
+    // ----- Réclamations -----
+    const reclamations = [];
+    const objets = ['Retard d’intervention', 'Tracteur tombé en panne sur parcelle', 'Écart d’heures facturées', 'Comportement du conducteur', 'Paiement mobile money non reconnu', 'Qualité du labour', 'Demande de report'];
+    for (let i = 1; i <= 26; i++) {
+      const r = pick(resas);
+      reclamations.push({ id: 'REC-27-' + pad(200 + i, 4), resa: r.id, farmerId: r.farmerId, farmer: r.farmer, region: r.region, objet: pick(objets), date: addDays(DEMO_DATE, -between(0, 50)), statut: i < 8 ? 'Ouverte' : i < 12 ? 'En traitement' : 'Résolue', delai: between(1, 9) });
+    }
+    reclamations[0].farmerId = 'AGR-27-00001'; reclamations[0].farmer = 'Moussa Diop'; reclamations[0].objet = 'Retard d’intervention'; reclamations[0].statut = 'En traitement';
+    // ----- Quotas par région -----
+    const quotas = REGIONS.map((r) => {
+      const fs = farmers.filter((f) => f.region === r.name);
+      return { region: r.name, zone: r.zone, enveloppe: r.tractors * 340, attribue: fs.reduce((s, f) => s + f.quota, 0), consomme: fs.reduce((s, f) => s + f.used, 0), agriculteurs: fs.length };
+    });
+    const notifications = {
+      ministere: [
+        { t: 'Attestation de service fait – Juillet 2027 soumise par COSIAS', d: '05/08/2027' },
+        { t: '9 nouvelles demandes d’agrément à instruire', d: '13/08/2027' },
+        { t: 'Disponibilité flotte Kaolack sous le seuil de 90 % (SLA)', d: '12/08/2027' },
+      ],
+      cosias: [
+        { t: 'Prestations soumises en attente de confirmation', d: '14/08/2027' },
+        { t: '7 engins immobilisés – attente de pièces (SISMAR)', d: '13/08/2027' },
+        { t: 'Échéance d’intérêts Türk Eximbank le 30/09/2027', d: '10/08/2027' },
+      ],
+      agriculteur: [
+        { t: 'Votre prestation de semis est planifiée', d: '13/08/2027' },
+        { t: 'Rappel : campagne d’hivernage – réservez tôt', d: '01/08/2027' },
+      ],
+    };
+    return { farmers, demandes, fleet, drivers, resas, ots, attestations, reclamations, quotas, notifications, journal: [] };
+  }
+
+  // ---------- Indicateurs du modèle financier V4 (scénario Base) ----------
+  const MODEL = {
+    capex: 20490000000, dette: 16390000000, eximbank: 11200000000, pool: 5190000000, equity: 4100000000, capital: 500000000, apport: 3600000000,
+    forfait: 12000000000, tauxEximbank: 0.04, tauxPool: 0.07,
+    years: [2027, 2028, 2029, 2030, 2031],
+    ca: [14.7, 15.6, 16.9, 16.9, 16.9], ebitda: [8.2, 8.7, 9.3, 9.35, 9.4], rn: [2.3, 2.7, 3.2, 3.4, 3.6], util: [85, 90, 98, 98, 98],
+    service: [0.81, 4.91, 4.70, 4.50, 4.30], dscrMin: 2.56, dscrMoy: 5.25, llcr: 3.44, triEq: 74.2, vanEq: 4.36, triProj: 23.9, vanProj: 10.26, moic: 3.51,
+    capexDetail: [
+      ['Tracteurs ALBAYRAK (520) et motoculteurs (350)', 8.47], ['Équipements (offsets, remorques, semoirs, charrues)', 6.32], ['Centre principal de Thiès', 3.02],
+      ['4 centres secondaires régionaux', 1.10], ['Logistique (camions, GPS, ERP)', 0.98], ['Stock initial de pièces', 0.45], ['Plateforme numérique', 0.15],
+    ],
+  };
+
+  window.COSIAS_DATA = { DEMO_DATE, ACCOUNTS, REGIONS, COMMUNES, CULTURES, TARIFS, OUTILS, OPERATIONS, PART_ETAT, MODEL, build };
+})();
+
+</script>
+<script>
+/* COSIAS – noyau : état, routage, composants UI de type launchpad / liste / objet */
+(function () {
+  'use strict';
+  const D = window.COSIAS_DATA;
+  const DB_KEY = 'cosias.demo.db.v1', SS_KEY = 'cosias.demo.session.v1';
+  const App = { views: {}, spaces: {}, listState: {} };
+  const LS = { get: (k) => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} }, del: (k) => { try { localStorage.removeItem(k); } catch (e) {} } };
+  window.App = App;
+
+  // ---------- état ----------
+  App.db = (() => { try { const s = localStorage.getItem(DB_KEY); if (s) return JSON.parse(s); } catch (e) {} return D.build(); })();
+  App.save = () => { try { localStorage.setItem(DB_KEY, JSON.stringify(App.db)); } catch (e) {} };
+  App.reset = () => { LS.del(DB_KEY); App.db = D.build(); App.save(); App.toast('Données de démonstration réinitialisées'); App.render(); };
+  App.session = (() => { try { return JSON.parse(localStorage.getItem(SS_KEY)); } catch (e) { return null; } })();
+  App.log = (action, objet) => { App.db.journal.unshift({ date: new Date().toLocaleString('fr-FR'), user: App.session ? App.session.login : 'public', action, objet }); App.db.journal = App.db.journal.slice(0, 200); App.save(); };
+  App.can = (perm) => { const a = App.session && D.ACCOUNTS.find((x) => x.login === App.session.login); return a && (a.perms || []).some((p) => p === 'all' || p === perm); };
+  App.account = () => App.session && D.ACCOUNTS.find((x) => x.login === App.session.login);
+
+  // ---------- formats ----------
+  const nb = (x, d = 0) => { if (x == null || isNaN(x)) return '—'; const neg = x < 0; const s = Math.abs(Number(x)).toFixed(d).split('.');
+    s[0] = s[0].replace(/\B(?=(\d{3})+(?!\d))/g, '\u202f'); return (neg ? '−' : '') + s.join(','); };
+  const F = App.fmt = {
+    n: nb,
+    fcfa: (x) => nb(x) + ' FCFA',
+    mds: (x, d = 2) => nb(x / 1e9, d) + ' Mds',
+    m: (x, d = 0) => nb(x / 1e6, d) + ' M',
+    pct: (x, d = 0) => nb(x, d) + ' %',
+    d: (iso) => iso ? iso.slice(8, 10) + '/' + iso.slice(5, 7) + '/' + iso.slice(0, 4) : '—',
+  };
+  const esc = App.esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+  const STATUS = {
+    pos: ['Agréé', 'Approuvée', 'Payée', 'Payé', 'Réalisée', 'Attestée', 'Disponible', 'Résolue', 'Clôturé', 'Actif', 'Validée', 'Conforme', 'Basse', 'Signé', 'Fait'],
+    info: ['Confirmée', 'Planifiée', 'En cours', 'En mission', 'En instruction', 'Soumise au MASAE', 'Planifié', 'En traitement', 'En cours de période', 'Validée – à payer', 'Moyenne', 'Ordonnancée'],
+    crit: ['Soumise', 'En attente', 'En maintenance', 'Attente pièces', 'Diagnostic', 'Ouverte', 'Haute', 'À surveiller', 'En retard', 'Remboursé'],
+    neg: ['Rejetée', 'Annulée', 'Immobilisé', 'Suspendu', 'Signal perdu', 'Non conforme', 'Dépassé'],
+  };
+  App.status = (s) => { let c = 'neu'; for (const k in STATUS) if (STATUS[k].includes(s)) c = k; return `<span class="status s-${c}">${esc(s)}</span>`; };
+
+  // ---------- icônes (SVG maison) ----------
+  const P = {
+    tractor: 'M5 17a3 3 0 1 0 6 0a3 3 0 1 0-6 0M16 18a2 2 0 1 0 4 0a2 2 0 1 0-4 0M6 14V7h6l2 5h5a2 2 0 0 1 2 2v3M12 7v5',
+    users: 'M9 11a4 4 0 1 0 0-8a4 4 0 0 0 0 8zM3 21v-1a6 6 0 0 1 12 0v1M16 3.5a4 4 0 0 1 0 7.5M21 21v-1a6 6 0 0 0-4-5.6',
+    check: 'M20 6L9 17l-5-5', doc: 'M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9zM14 3v6h6M8 13h8M8 17h5',
+    money: 'M3 6h18v12H3zM12 9a3 3 0 1 0 0 6a3 3 0 0 0 0-6zM6 9v.01M18 15v.01', chart: 'M4 20V10M10 20V4M16 20v-7M22 20H2',
+    wrench: 'M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3l6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5l-2.4-.6l-.6-2.4z', calendar: 'M4 5h16v16H4zM4 10h16M9 3v4M15 3v4',
+    map: 'M9 3L3 6v15l6-3l6 3l6-3V3l-6 3zM9 3v15M15 6v15', alert: 'M12 3l10 18H2zM12 10v5M12 18v.01', shield: 'M12 3l8 3v6c0 5-3.5 8-8 9c-4.5-1-8-4-8-9V6z',
+    clock: 'M12 21a9 9 0 1 0 0-18a9 9 0 0 0 0 18zM12 7v5l3 3', bell: 'M6 8a6 6 0 1 1 12 0c0 7 3 8 3 8H3s3-1 3-8M10 20a2 2 0 0 0 4 0',
+    search: 'M11 18a7 7 0 1 0 0-14a7 7 0 0 0 0 14zM21 21l-5-5', home: 'M3 11l9-8l9 8M5 9v12h14V9', plus: 'M12 5v14M5 12h14', card: 'M3 5h18v14H3zM3 10h18M7 15h4',
+    building: 'M4 21V5l8-3l8 3v16M9 21v-5h6v5M8 8h.01M12 8h.01M16 8h.01M8 12h.01M12 12h.01M16 12h.01', bank: 'M3 10l9-6l9 6M5 10v8M9 10v8M15 10v8M19 10v8M3 21h18',
+    phone: 'M5 3h4l2 5l-3 2a11 11 0 0 0 6 6l2-3l5 2v4a2 2 0 0 1-2 2A17 17 0 0 1 3 5a2 2 0 0 1 2-2', msg: 'M4 4h16v12H8l-4 4z', leaf: 'M5 21c0-9 5-15 16-16c0 11-6 16-15 16M5 21l8-8',
+    gauge: 'M12 21a9 9 0 1 1 9-9M12 12l5-4', list: 'M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01', key: 'M15 7a4 4 0 1 0-3.9 5H11l-8 8v-3h3v-3h3l1.1-1.1A4 4 0 0 0 15 7z',
+    tag: 'M3 12V3h9l9 9l-9 9zM8 8h.01', logout: 'M15 4h4v16h-4M10 17l5-5l-5-5M15 12H3', refresh: 'M4 4v6h6M20 20v-6h-6M5 15a8 8 0 0 0 14 3M19 9A8 8 0 0 0 5 6',
+    grid: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', star: 'M12 3l2.8 5.9l6.2.8l-4.6 4.4l1.2 6.2L12 17.3l-5.6 3l1.2-6.2L3 9.7l6.2-.8z', flag: 'M5 21V4h11l-2 4l2 4H5',
+    back: 'M15 18l-6-6l6-6',
+  };
+  App.icon = (n, s = 20) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${P[n] || P.grid}"/></svg>`;
+
+  // ---------- UI : toast, dialog ----------
+  App.toast = (msg) => { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), 3200); };
+  App.dialog = ({ title, body, ok = 'Confirmer', okClass = 'primary', onOk, cancel = 'Annuler' }) => {
+    const b = document.createElement('div'); b.className = 'dlg-back';
+    b.innerHTML = `<div class="dlg" role="dialog" aria-modal="true"><div class="dh">${esc(title)}</div><div class="db">${body}</div><div class="df"><button class="btn ghost" data-x>${cancel}</button>${ok ? `<button class="btn ${okClass}" data-ok>${ok}</button>` : ''}</div></div>`;
+    document.body.appendChild(b);
+    const close = () => b.remove();
+    b.querySelector('[data-x]').onclick = close; b.onclick = (e) => { if (e.target === b) close(); };
+    const okb = b.querySelector('[data-ok]'); if (okb) okb.onclick = () => { if (onOk && onOk(b) === false) return; close(); };
+    const f = b.querySelector('input,select,textarea'); if (f) f.focus();
+    return b;
+  };
+
+  // ---------- graphiques SVG ----------
+  App.bars = (data, { h = 180, unit = '', color = '#0070f2', fmt = (v) => nb(v) } = {}) => {
+    const w = 560, pad = 28, max = Math.max(...data.map((d) => d.v), 1) * 1.15, bw = (w - pad * 2) / data.length;
+    return `<svg viewBox="0 0 ${w} ${h + 30}" width="100%" style="max-height:${h + 40}px">` +
+      [0, .5, 1].map((g) => `<line x1="${pad}" x2="${w - 8}" y1="${10 + (h - 10) * (1 - g)}" y2="${10 + (h - 10) * (1 - g)}" stroke="#e5e5e5"/>`).join('') +
+      data.map((d, i) => { const bh = (h - 10) * d.v / max, x = pad + i * bw + bw * .18, y = h - bh;
+        return `<rect x="${x}" y="${y}" width="${bw * .64}" height="${bh}" rx="4" fill="${d.c || color}"><title>COSIAS – Back-office Ministère et COSIAS (démo)</title></rect>` +
+          `<text x="${x + bw * .32}" y="${y - 5}" text-anchor="middle" font-size="11" fill="#556b82">${d.v ? fmt(d.v) : ''}</text>` +
+          `<text x="${x + bw * .32}" y="${h + 18}" text-anchor="middle" font-size="11" fill="#556b82">${esc(d.l)}</text>`; }).join('') + '</svg>';
+  };
+  App.donut = (parts, { size = 150, label = '', sub = '' } = {}) => {
+    const tot = parts.reduce((s, p) => s + p.v, 0) || 1; let a = -Math.PI / 2; const r = 58, c = 75;
+    const segs = parts.map((p) => { const a2 = a + 2 * Math.PI * p.v / tot; const large = a2 - a > Math.PI ? 1 : 0;
+      const d = `M${c + r * Math.cos(a)} ${c + r * Math.sin(a)} A${r} ${r} 0 ${large} 1 ${c + r * Math.cos(a2 - 0.0001)} ${c + r * Math.sin(a2 - 0.0001)}`; a = a2;
+      return `<path d="${d}" stroke="${p.c}" stroke-width="18" fill="none"><title>COSIAS – Back-office Ministère et COSIAS (démo)</title></path>`; }).join('');
+    return `<div style="display:flex;gap:16px;align-items:center;flex-wrap:wrap"><svg viewBox="0 0 150 150" width="${size}" height="${size}">${segs}<text x="75" y="74" text-anchor="middle" font-size="20" font-weight="600" fill="#1d2d3e">${esc(label)}</text><text x="75" y="92" text-anchor="middle" font-size="10" fill="#556b82">${esc(sub)}</text></svg>
+      <div class="chart-legend" style="flex-direction:column;gap:6px">${parts.map((p) => `<span><i style="background:${p.c}"></i>${esc(p.l)} : <b>${nb(p.v, p.v % 1 ? 2 : 0)}</b> (${nb(100 * p.v / tot)} %)</span>`).join('')}</div></div>`;
+  };
+  App.spark = (vals, color = '#0070f2') => { const w = 140, h = 40, mx = Math.max(...vals), mn = Math.min(...vals), sp = mx - mn || 1;
+    const pts = vals.map((v, i) => `${(i * w / (vals.length - 1)).toFixed(1)},${(h - 4 - (v - mn) / sp * (h - 8)).toFixed(1)}`).join(' ');
+    return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2"/><polygon points="0,${h} ${pts} ${w},${h}" fill="${color}" opacity=".08"/></svg>`; };
+  App.bar = (v, max, cls = '') => `<div class="bar ${cls}"><i style="width:${Math.min(100, 100 * v / (max || 1)).toFixed(1)}%"></i></div>`;
+
+  // ---------- composants de page ----------
+  App.tile = (t) => `<div class="tile" tabindex="0" data-go="${t.go}">${t.badge ? `<span class="badge-new">${t.badge}</span>` : ''}
+    <div class="t-title">${esc(t.title)}</div><div class="t-sub">${esc(t.sub || '')}</div>
+    <div class="t-body">${t.spark ? t.spark : t.kpi != null ? `<div><span class="t-kpi ${t.kc || ''}">${t.kpi}</span><span class="t-unit">${esc(t.unit || '')}</span></div>` : '<div></div>'}<span class="t-icon">${App.icon(t.icon || 'grid', 28)}</span></div>
+    <div class="t-foot">${esc(t.foot || '')}</div></div>`;
+  App.launchpad = (hello, groups) => `<div class="lp-hero"><div><h1>${hello}</h1><div class="sub">${esc(App.account().role)} · Campagne d’hivernage 2027 · Données au ${F.d(D.DEMO_DATE)}</div></div>
+    <div class="actions"><button class="btn" data-act="reset">${App.icon('refresh', 16)} Réinitialiser la démo</button></div></div>` +
+    groups.map((g) => `<div class="section-title">${esc(g.title)}</div><div class="tiles">${g.tiles.map(App.tile).join('')}</div>`).join('');
+  App.head = (crumbs, title, sub, right = '') => `<div class="page-head"><div class="crumbs">${crumbs.map((c) => c.go ? `<a data-go="${c.go}">${esc(c.l)}</a>` : esc(c.l)).join(' / ')}</div>
+    <div style="display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap"><div><h1>${title}</h1>${sub ? `<div class="sub">${sub}</div>` : ''}</div><div class="actions">${right}</div></div></div>`;
+  App.kpis = (arr) => `<div class="grid g4" style="margin:12px 0 16px">${arr.map((k) => `<div class="kpi"><div class="l">${esc(k.l)}</div><div class="v" ${k.c ? `style="color:${k.c}"` : ''}>${k.v}</div><div class="f">${k.f || ''}</div></div>`).join('')}</div>`;
+  App.fields = (pairs) => `<div class="form-grid">${pairs.map(([l, v]) => `<div class="fv"><div class="l">${esc(l)}</div><div class="v">${v == null ? '—' : v}</div></div>`).join('')}</div>`;
+  App.timeline = (items) => `<div class="timeline">${items.map((i) => `<div class="tl ${i.cls || ''}"><div class="t">${esc(i.t)}</div><div class="d">${i.d || ''}</div></div>`).join('')}</div>`;
+
+  /* Liste (list report) : filtres + tableau paginé.  cfg = {key, rows, cols:[{h, v(row), num, sort}], filters:[{id, label, opts}], search(row), go(row), toolbar, title} */
+  App.list = (cfg) => {
+    const st = App.listState[cfg.key] = App.listState[cfg.key] || { q: '', f: {}, page: 0 };
+    const html = `<div class="filterbar"><div class="field" style="flex:1;min-width:220px"><label>Recherche</label><input class="input" data-lq placeholder="Rechercher…" value="${esc(st.q)}"></div>
+      ${(cfg.filters || []).map((f) => `<div class="field"><label>${esc(f.label)}</label><select data-lf="${f.id}"><option value="">Tous</option>${f.opts.map((o) => `<option ${st.f[f.id] === o ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select></div>`).join('')}
+      <button class="btn" data-lclear>Effacer</button></div>
+      <div class="table-wrap"><div class="table-toolbar"><span class="tt">${esc(cfg.title)} <span class="muted" data-lcount></span></span><div class="actions">${cfg.toolbar || ''}</div></div><div data-ltable></div></div>`;
+    const after = (root) => {
+      const draw = () => {
+        const q = st.q.toLowerCase();
+        let rows = cfg.rows.filter((r) => (!q || cfg.search(r).toLowerCase().includes(q)) && (cfg.filters || []).every((f) => !st.f[f.id] || f.get(r) === st.f[f.id]));
+        const per = 25, pages = Math.max(1, Math.ceil(rows.length / per)); if (st.page >= pages) st.page = 0;
+        root.querySelector('[data-lcount]').textContent = '(' + nb(rows.length) + ')';
+        const slice = rows.slice(st.page * per, st.page * per + per);
+        root.querySelector('[data-ltable]').innerHTML = rows.length ? `<table><thead><tr>${cfg.cols.map((c) => `<th class="${c.num ? 'num' : ''}">${esc(c.h)}</th>`).join('')}</tr></thead><tbody>
+          ${slice.map((r, i) => `<tr class="${cfg.go ? 'click' : ''}" data-i="${st.page * per + i}">${cfg.cols.map((c) => `<td class="${c.num ? 'num' : ''}">${c.v(r)}</td>`).join('')}</tr>`).join('')}</tbody></table>
+          ${pages > 1 ? `<div class="pager"><button class="btn" data-pg="-1" ${st.page === 0 ? 'disabled' : ''}>Précédent</button> Page ${st.page + 1} / ${pages} <button class="btn" data-pg="1" ${st.page >= pages - 1 ? 'disabled' : ''}>Suivant</button></div>` : ''}`
+          : `<div class="empty">Aucun élément ne correspond aux critères.</div>`;
+        root.querySelectorAll('[data-i]').forEach((tr) => tr.onclick = (e) => { if (e.target.closest('button')) return; cfg.go && cfg.go(rows[+tr.dataset.i]); });
+        root.querySelectorAll('[data-pg]').forEach((b) => b.onclick = () => { st.page += +b.dataset.pg; draw(); });
+      };
+      root.querySelector('[data-lq]').oninput = (e) => { st.q = e.target.value; st.page = 0; draw(); };
+      root.querySelectorAll('[data-lf]').forEach((s) => s.onchange = () => { st.f[s.dataset.lf] = s.value; st.page = 0; draw(); });
+      root.querySelector('[data-lclear]').onclick = () => { st.q = ''; st.f = {}; st.page = 0; App.render(); };
+      draw();
+    };
+    return { html, after };
+  };
+
+  /* Page objet : header + sections ancrées */
+  App.objectPage = ({ crumbs, title, sub, status, attrs, actions, sections }) => {
+    const html = `${App.head(crumbs, '', '')}<div class="obj-head"><div class="row"><div><h1>${title}</h1><div class="sub">${sub || ''}</div></div><div class="actions">${actions || ''}</div></div>
+      <div class="attrs">${status ? `<div class="attr"><div class="l">Statut</div><div class="v">${App.status(status)}</div></div>` : ''}${(attrs || []).map(([l, v, big]) => `<div class="attr"><div class="l">${esc(l)}</div><div class="v ${big ? 'big' : ''}">${v}</div></div>`).join('')}</div></div>
+      <div class="anchors">${sections.map((s, i) => `<a data-anchor="sec${i}" class="${i === 0 ? 'on' : ''}">${esc(s.t)}</a>`).join('')}</div>
+      ${sections.map((s, i) => `<div class="card" id="sec${i}"><h2>${esc(s.t)}</h2>${s.html}</div>`).join('')}`;
+    return html;
+  };
+
+  // ---------- routage ----------
+  const SPACES = {
+    ministere: { label: 'Espace Ministère de l’Agriculture (MASAE)', short: 'Espace Ministère', color: '#00853f', icon: 'building' },
+    cosias: { label: 'COSIAS – Administration', short: 'Espace COSIAS', color: '#0070f2', icon: 'tractor' },
+    agriculteur: { label: 'Espace Agriculteurs agréés', short: 'Espace Agriculteur', color: '#b35c00', icon: 'leaf' },
+  };
+  App.SPACES = SPACES;
+  const MODE = App.MODE = window.COSIAS_MODE || 'all';
+  const ALLOWED = MODE === 'backoffice' ? ['ministere', 'cosias'] : MODE === 'usagers' ? ['agriculteur'] : Object.keys(SPACES);
+  App.ALLOWED = ALLOWED;
+  const HOME = MODE === 'usagers' ? '#/accueil' : '#/login';
+  App.go = (h) => { location.hash = h; };
+  App.parse = () => { const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean).map(decodeURIComponent); return parts; };
+
+  App.render = () => {
+    const root = document.getElementById('app'); const parts = App.parse();
+    document.querySelectorAll('.popover,.dlg-back').forEach((p) => p.remove());
+    if (!parts.length) { App.go(HOME); return; }
+    if (parts[0] === 'accueil' && MODE !== 'backoffice' && App.views.accueil) { document.body.className = 'landing'; root.innerHTML = App.views.accueil(); App.views.accueilAfter && App.views.accueilAfter(root); window.scrollTo(0, 0); return; }
+    if (parts[0] === 'inscription' && MODE === 'backoffice') { App.go(HOME); return; }
+    if (parts[0] === 'login') { if (parts[1] && !ALLOWED.includes(parts[1])) { App.go('#/login/' + ALLOWED[0]); return; } document.body.className = ''; root.innerHTML = App.views.login(parts[1]); App.views.loginAfter(root, parts[1]); return; }
+    if (parts[0] === 'inscription') { root.innerHTML = App.views.inscription(); App.views.inscriptionAfter(root); return; }
+    const space = parts[0];
+    if (!SPACES[space] || !ALLOWED.includes(space)) { App.go(HOME); return; }
+    if (!App.session || App.session.space !== space) { App.go('#/login/' + space); return; }
+    document.documentElement.style.setProperty('--accent', SPACES[space].color);
+    const view = App.spaces[space];
+    let out;
+    try { out = view(parts.slice(1)); } catch (e) { console.error(e); out = { html: `<div class="page"><div class="strip err">Erreur d’affichage : ${esc(e.message)}</div></div>` }; }
+    if (typeof out === 'string') out = { html: out };
+    document.body.className = 'space-' + space;
+    root.innerHTML = App.shell(space) + `<main class="page">${out.html}</main><footer class="site-foot"><span>Plateforme COSIAS – démonstration réalisée pour le projet PPP de mécanisation agricole. Ce site n’est pas un site officiel de l’État du Sénégal.</span><span>Données fictives · v1.0</span></footer>`;
+    App.bindShell(root, space);
+    root.querySelectorAll('[data-go]').forEach((el) => { el.onclick = () => App.go(el.dataset.go); el.onkeydown = (e) => { if (e.key === 'Enter') App.go(el.dataset.go); }; });
+    root.querySelectorAll('[data-act="reset"]').forEach((b) => b.onclick = () => App.dialog({ title: 'Réinitialiser la démonstration', body: 'Toutes les actions effectuées pendant la démonstration (validations, réservations, paiements…) seront effacées sur ce navigateur.', ok: 'Réinitialiser', onOk: App.reset }));
+    root.querySelectorAll('[data-anchor]').forEach((a) => a.onclick = () => { root.querySelectorAll('[data-anchor]').forEach((x) => x.classList.remove('on')); a.classList.add('on'); const t = document.getElementById(a.dataset.anchor); window.scrollTo({ top: t.getBoundingClientRect().top + scrollY - 70, behavior: 'smooth' }); });
+    if (out.after) out.after(root);
+    window.scrollTo(0, 0);
+  };
+
+  App.shell = (space) => {
+    const a = App.account(); const ini = a.name.split(' ').map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+    const notifs = App.db.notifications[space] || [];
+    return `<header class="shell"><div class="logo" data-go="#/${space}"><div class="logo-mark">CS</div><span class="title">COSIAS</span><span class="space">${esc(SPACES[space].label)}</span></div><div class="grow"></div>
+      <div class="shell-search">${App.icon('search', 16)}<input data-gsearch placeholder="Rechercher un dossier, un engin, un agriculteur…"></div>
+      <button class="icon-btn" data-notif title="Notifications">${App.icon('bell')}${notifs.length ? `<span class="dot">${notifs.length}</span>` : ''}</button>
+      <div class="avatar" data-me title="${esc(a.name)}">${esc(ini)}</div></header>`;
+  };
+  App.bindShell = (root, space) => {
+    const a = App.account();
+    root.querySelector('[data-me]').onclick = (e) => {
+      e.stopPropagation(); document.querySelectorAll('.popover').forEach((p) => p.remove());
+      const p = document.createElement('div'); p.className = 'popover';
+      p.innerHTML = `<div class="ph"><b>${esc(a.name)}</b><div class="small muted">${esc(a.role)}</div><div class="small muted">Identifiant : ${esc(a.login)}</div></div>
+        <div class="pi" data-go="#/${space}">${App.icon('home', 18)} Page d’accueil</div>
+        <div class="pi" data-x-reset>${App.icon('refresh', 18)} Réinitialiser la démo</div>
+        <div class="pi" data-x-out>${App.icon('logout', 18)} Se déconnecter</div>`;
+      document.body.appendChild(p);
+      p.querySelector('[data-go]').onclick = () => { p.remove(); App.go('#/' + space); };
+      p.querySelector('[data-x-reset]').onclick = () => { p.remove(); App.reset(); };
+      p.querySelector('[data-x-out]').onclick = () => { LS.del(SS_KEY); App.session = null; App.go('#/login/' + space); };
+    };
+    root.querySelector('[data-notif]').onclick = (e) => {
+      e.stopPropagation(); document.querySelectorAll('.popover').forEach((p) => p.remove());
+      const p = document.createElement('div'); p.className = 'popover'; p.style.right = '56px';
+      p.innerHTML = `<div class="ph"><b>Notifications</b></div>` + (App.db.notifications[space] || []).map((n) => `<div class="notif">${esc(n.t)}<br><small>${esc(n.d)}</small></div>`).join('');
+      document.body.appendChild(p);
+    };
+    const gs = root.querySelector('[data-gsearch]');
+    gs.onkeydown = (e) => { if (e.key !== 'Enter') return; const q = gs.value.trim().toLowerCase(); if (!q) return; const r = App.searchIn(space, q); if (r) App.go(r); else App.toast('Aucun résultat pour « ' + gs.value + ' »'); };
+  };
+  document.addEventListener('click', (e) => { if (!e.target.closest('.popover')) document.querySelectorAll('.popover').forEach((p) => p.remove()); });
+
+  App.searchIn = (space, q) => {
+    const db = App.db; const m = (s) => String(s).toLowerCase().includes(q);
+    if (space === 'agriculteur') { const r = db.resas.find((x) => x.farmerId === App.session.farmerId && (m(x.id) || m(x.operation))); return r ? '#/agriculteur/prestations/' + r.id : null; }
+    const f = db.farmers.find((x) => m(x.id) || m(x.nom)); const e = db.fleet.find((x) => m(x.id));
+    const r = db.resas.find((x) => m(x.id)); const d = db.demandes.find((x) => m(x.id) || m(x.nom));
+    if (space === 'ministere') { if (d) return '#/ministere/agrements/' + d.id; if (f) return '#/ministere/agriculteurs/' + f.id; if (r) return '#/ministere/prestations'; if (e) return '#/ministere/flotte'; }
+    if (space === 'cosias') { if (e) return '#/cosias/flotte/' + e.id; if (r) return '#/cosias/prestations/' + r.id; const o = db.ots.find((x) => m(x.id)); if (o) return '#/cosias/maintenance/' + o.id; if (f) return '#/cosias/prestations'; }
+    return null;
+  };
+
+  // ---------- Connexion ----------
+  App.views.login = (space) => {
+    space = ALLOWED.includes(space) ? space : ALLOWED[0];
+    const m = D.MODEL;
+    return `<div class="login-wrap"><section class="login-art"><svg class="star" viewBox="0 0 100 100"><polygon points="50,5 61,38 96,38 68,58 79,92 50,72 21,92 32,58 4,38 39,38" fill="#fff"/></svg>
+      <div><div style="display:flex;gap:12px;align-items:center"><div class="logo-mark" style="width:44px;height:44px;font-size:16px;background:rgba(255,255,255,.18)">CS</div><b style="font-size:18px">${MODE === 'usagers' ? 'Sunu Allô Tracteur · Espace agriculteurs' : MODE === 'backoffice' ? 'COSIAS · Back-office PPP' : 'COSIAS · Sunu Allô Tracteur'}</b></div>
+      <h1 style="margin-top:48px">${MODE === 'usagers' ? 'Votre tracteur, à l’heure, près de chez vous' : 'Plateforme de gestion du PPP de mécanisation agricole'}</h1>
+      <p>${MODE === 'usagers' ? 'Réservez labour, semis ou offsetage en quelques clics. L’État prend en charge la moitié du prix de chaque heure ; vous payez le reste par mobile money.' : MODE === 'backoffice' ? 'Espace de travail de l’autorité contractante (MASAE) et de l’opérateur COSIAS : agréments, heures subventionnées, prestations, flotte, maintenance, attestations de service fait et paiement du forfait.' : 'Un portail unique pour l’autorité contractante (MASAE), l’opérateur COSIAS et les agriculteurs agréés : agréments, heures subventionnées, réservations de tracteurs, suivi de flotte, attestations de service fait et paiement du forfait.'}</p>${MODE === 'usagers' ? '<p><a href="#/accueil" style="color:#fff;text-decoration:underline">← Retour à l’accueil</a></p>' : ''}</div>
+      <div class="facts"><div><b>520</b>tracteurs ALBAYRAK</div><div><b>350</b>motoculteurs</div><div><b>${F.n(m.forfait / 1e9)} Mds</b>forfait annuel État</div><div><b>5</b>régions · 5 centres</div><div><b>50 %</b>part État par heure</div><div><b>5 ans</b>contrat renouvelable</div></div></section>
+      <section class="login-form"><div class="login-card"><h1>Connexion</h1><div class="sub">${ALLOWED.length > 1 ? 'Choisissez votre espace' : 'Espace des agriculteurs agréés'}</div>
+      <div class="space-pick">${ALLOWED.length < 2 ? '' : ALLOWED.map((k) => `<button data-sp="${k}" class="${k === space ? 'on' : ''}">${App.icon(SPACES[k].icon, 22)}${esc(SPACES[k].short.replace('Espace ', ''))}</button>`).join('')}</div>
+      <form data-login><div class="field"><label>Identifiant</label><input class="input" name="u" autocomplete="username" required></div>
+      <div class="field"><label>Mot de passe</label><input class="input" name="p" type="password" autocomplete="current-password" required></div>
+      <div data-err></div><button class="btn primary" style="width:100%;justify-content:center;height:40px">Se connecter</button></form>
+      ${space === 'agriculteur' ? `<p class="small" style="margin-top:12px">Pas encore agréé ? <a href="#/inscription">Déposer une demande d’agrément</a></p>` : ''}
+      <div class="demo-accts"><b>Comptes de démonstration</b> (cliquer pour remplir) :${D.ACCOUNTS.filter((a) => a.space === space).map((a) => `<div class="acc" data-fill="${a.login}"><span>${esc(a.login)}</span><span>${esc(a.role)}</span></div>`).join('')}</div>
+      <div class="strip info" style="margin-top:16px">Démonstration COSIAS : ce portail n’est pas un site officiel de l’État du Sénégal. Données fictives établies à partir des hypothèses du dossier COSIAS.</div></div></section></div>`;
+  };
+  App.views.loginAfter = (root, space) => {
+    space = ALLOWED.includes(space) ? space : ALLOWED[0];
+    root.querySelectorAll('[data-sp]').forEach((b) => b.onclick = () => App.go('#/login/' + b.dataset.sp));
+    root.querySelectorAll('[data-fill]').forEach((r) => r.onclick = () => { const a = D.ACCOUNTS.find((x) => x.login === r.dataset.fill); const f = root.querySelector('[data-login]'); f.u.value = a.login; f.p.value = a.pwd; });
+    root.querySelector('[data-login]').onsubmit = (e) => {
+      e.preventDefault(); const f = e.target; const a = D.ACCOUNTS.find((x) => x.login === f.u.value.trim().toLowerCase() && x.pwd === f.p.value);
+      if (!a) { root.querySelector('[data-err]').innerHTML = '<div class="strip err">Identifiant ou mot de passe incorrect.</div>'; return; }
+      if (a.space !== space) { root.querySelector('[data-err]').innerHTML = `<div class="strip warn">Ce compte appartient à l’${esc(SPACES[a.space].short)}. Redirection…</div>`; }
+      App.session = { login: a.login, space: a.space, farmerId: a.farmerId || null }; LS.set(SS_KEY, JSON.stringify(App.session));
+      App.log('Connexion', SPACES[a.space].short); App.go('#/' + a.space);
+    };
+  };
+
+  // ---------- Demande d'agrément publique ----------
+  App.views.inscription = () => `<main class="page" style="max-width:860px">${App.head([{ l: 'Connexion', go: '#/login/agriculteur' }], 'Demande d’agrément – Agriculteur', 'Accédez aux heures de mécanisation subventionnées par l’État (part État : 50 % du tarif horaire).')}
+    <form class="card" data-insc><div class="form-grid">
+      <div class="field"><label>Type de demandeur</label><select name="type"><option>Individuel</option><option>GIE</option><option>Coopérative</option></select></div>
+      <div class="field"><label>Nom / raison sociale *</label><input class="input" name="nom" required></div>
+      <div class="field"><label>Téléphone (mobile money) *</label><input class="input" name="tel" required placeholder="77 000 00 00"></div>
+      <div class="field"><label>Région *</label><select name="region">${D.REGIONS.map((r) => `<option>${r.name}</option>`).join('')}</select></div>
+      <div class="field"><label>Commune *</label><input class="input" name="commune" required></div>
+      <div class="field"><label>Culture principale</label><input class="input" name="culture" value="Arachide"></div>
+      <div class="field"><label>Superficie exploitée (ha) *</label><input class="input" name="sup" type="number" min="1" value="10" required></div>
+      <div class="field"><label>Nombre de membres</label><input class="input" name="membres" type="number" min="1" value="1"></div>
+    </div><div class="field" style="margin-top:14px"><label>Pièces justificatives</label><div class="small muted">Pièce d’identité ou NINEA, attestation d’exploitation (mairie / chef de village), plan de parcelle ou liste des membres. (Simulation : les pièces sont réputées jointes.)</div></div>
+    <div style="margin-top:16px" class="actions"><button class="btn primary">Envoyer la demande</button><a class="btn" href="#/login/agriculteur">Annuler</a></div></form></main>`;
+  App.views.inscriptionAfter = (root) => {
+    root.querySelector('[data-insc]').onsubmit = (e) => {
+      e.preventDefault(); const f = e.target; const id = 'DAG-27-' + String(500 + App.db.demandes.length).padStart(4, '0');
+      const sup = +f.sup.value || 1;
+      App.db.demandes.unshift({ id, nom: f.nom.value, type: f.type.value, region: f.region.value, commune: f.commune.value, culture: f.culture.value, sup, membres: +f.membres.value || 1, tel: f.tel.value, date: D.DEMO_DATE, statut: 'Soumise', pieces: ['Pièce d’identité / NINEA', 'Attestation d’exploitation', 'Plan de parcelle'], avisSddr: null, motif: null, quotaPropose: Math.round(sup * 4 / 10) * 10 + 20 });
+      App.db.notifications.ministere.unshift({ t: 'Nouvelle demande d’agrément ' + id + ' – ' + f.nom.value, d: F.d(D.DEMO_DATE) });
+      App.log('Demande d’agrément déposée', id); App.save();
+      root.querySelector('main').innerHTML = `<div class="card" style="margin-top:32px;text-align:center;padding:40px"><div style="color:var(--pos)">${App.icon('check', 48)}</div><h1>Demande enregistrée</h1><p class="sub">Référence <b>${id}</b>. Elle est transmise au MASAE (SDDR / DMER) pour instruction. Vous serez notifié par SMS.</p><p class="small muted">En démonstration : la demande est instruite par le Ministère depuis la plateforme back-office.</p><div class="actions" style="justify-content:center"><a class="btn primary" href="${MODE === 'usagers' ? '#/accueil' : '#/login/ministere'}">${MODE === 'usagers' ? 'Retour à l’accueil' : 'Aller à l’espace Ministère'}</a><a class="btn" href="#/login/agriculteur">Se connecter</a></div></div>`;
+    };
+  };
+
+  // ---------- démarrage ----------
+  window.addEventListener('hashchange', App.render);
+  window.addEventListener('DOMContentLoaded', () => {
+    const path = location.pathname.replace(/\/+$/, '').split('/').pop();
+    if (!location.hash && SPACES[path]) { history.replaceState(null, '', '/#/login/' + path); }
+    else if (!location.hash && path === 'inscription') { history.replaceState(null, '', '/#/inscription'); }
+    App.render();
+  });
+})();
+
+</script>
+<script>
+/* Espace Ministère de l'Agriculture (MASAE) – autorité contractante */
+(function () {
+  'use strict';
+  const D = window.COSIAS_DATA, F = App.fmt, esc = App.esc, I = App.icon;
+  const B = '#/ministere';
+  const crumb = (l) => [{ l: 'Accueil', go: B }, { l }];
+
+  function stats() {
+    const db = App.db;
+    const fl = db.fleet, tr = fl.filter((e) => e.type === 'Tracteur');
+    const ok = fl.filter((e) => e.statut === 'En mission' || e.statut === 'Disponible').length;
+    const hrsAtt = db.attestations.filter((a) => a.heures).reduce((s, a) => s + a.heures, 0);
+    const paid = db.attestations.filter((a) => a.statut === 'Payée').reduce((s, a) => s + a.forfait - a.penalite, 0);
+    return {
+      agrees: db.farmers.filter((f) => f.statut === 'Agréé').length,
+      aInstruire: db.demandes.filter((d) => d.statut === 'Soumise' || d.statut === 'En instruction').length,
+      dispo: 100 * ok / fl.length, tracteurs: tr.length, moto: fl.length - tr.length, hrsAtt, paid,
+      attAValider: db.attestations.filter((a) => a.statut === 'Soumise au MASAE').length,
+      aPayer: db.attestations.filter((a) => a.statut === 'Validée – à payer').length,
+      recl: db.reclamations.filter((r) => r.statut !== 'Résolue').length,
+      ha: db.resas.filter((r) => ['Réalisée', 'Attestée'].includes(r.statut)).reduce((s, r) => s + r.ha, 0),
+      femmes: db.farmers.filter((f) => f.femmes).length,
+      quotaA: db.quotas.reduce((s, q) => s + q.attribue, 0), quotaC: db.quotas.reduce((s, q) => s + q.consomme, 0),
+    };
+  }
+
+  App.spaces.ministere = (p) => {
+    const [app, id] = p;
+    if (!app) return home();
+    const v = { 'tableau-de-bord': dashboard, agrements: agrements, agriculteurs: agriculteurs, quotas: quotas, attestations: attestations, forfait: forfait, qualite: qualite, reclamations: reclamations, flotte: flotte, prestations: prestations, contrat: contrat }[app];
+    return v ? v(id) : home();
+  };
+
+  function home() {
+    const s = stats(); const a = App.account();
+    return App.launchpad('Bonjour ' + esc(a.name.split(' ')[0]), [
+      { title: 'Pilotage du contrat PPP', tiles: [
+        { title: 'Tableau de bord PPP', sub: 'Vue consolidée', go: B + '/tableau-de-bord', spark: App.spark([6.2, 5.4, 7.9, 11.8, 16.5, 27.4, 31.8], '#0a6b3d'), icon: 'chart', foot: 'Heures attestées par mois (k)' },
+        { title: 'Contrat & procédure OIPR', sub: 'Loi 2021-23 · Décret 2021-1443', go: B + '/contrat', kpi: '5', unit: 'ans', icon: 'doc', foot: 'Forfait 12 Mds FCFA / an' },
+        { title: 'Qualité de service (SLA)', sub: 'Disponibilité de la flotte', go: B + '/qualite', kpi: F.n(s.dispo, 1), unit: '%', kc: s.dispo >= 90 ? 'pos' : 'crit', icon: 'gauge', foot: 'Seuil contractuel : 90 %' },
+        { title: 'Flotte par région', sub: '5 zones agroécologiques', go: B + '/flotte', kpi: F.n(s.tracteurs), unit: 'tracteurs', icon: 'map', foot: F.n(s.moto) + ' motoculteurs' },
+      ] },
+      { title: 'Bénéficiaires', tiles: [
+        { title: 'Demandes d’agrément', sub: 'À instruire', go: B + '/agrements', kpi: s.aInstruire, kc: s.aInstruire ? 'crit' : '', icon: 'users', foot: 'SDDR → DMER', badge: s.aInstruire ? 'Nouveau' : '' },
+        { title: 'Agriculteurs agréés', sub: 'Producteurs, GIE, coopératives', go: B + '/agriculteurs', kpi: F.n(s.agrees), icon: 'leaf', foot: F.n(s.femmes) + ' structures féminines' },
+        { title: 'Heures subventionnées', sub: 'Enveloppes régionales', go: B + '/quotas', kpi: F.n(100 * s.quotaC / s.quotaA), unit: '% consommé', icon: 'clock', foot: F.n(s.quotaC) + ' h / ' + F.n(s.quotaA) + ' h' },
+        { title: 'Réclamations usagers', sub: 'Ouvertes ou en traitement', go: B + '/reclamations', kpi: s.recl, kc: s.recl > 10 ? 'neg' : 'crit', icon: 'msg', foot: 'Délai cible : 5 jours' },
+      ] },
+      { title: 'Service fait et paiement', tiles: [
+        { title: 'Attestations de service fait', sub: 'Relevés mensuels COSIAS', go: B + '/attestations', kpi: s.attAValider, kc: s.attAValider ? 'crit' : 'pos', unit: 'à valider', icon: 'check', foot: s.aPayer + ' validée(s) à payer' },
+        { title: 'Paiement du forfait', sub: 'Échéancier 2027', go: B + '/forfait', kpi: F.n(s.paid / 1e9, 2), unit: 'Mds payés', icon: 'money', foot: 'sur ' + F.n(12) + ' Mds FCFA' },
+        { title: 'Prestations réalisées', sub: 'Toutes régions', go: B + '/prestations', kpi: F.n(s.ha), unit: 'ha', icon: 'tractor', foot: 'Surfaces mécanisées (échantillon)' },
+      ] },
+    ]);
+  }
+
+  function dashboard() {
+    const s = stats(), db = App.db;
+    const att = db.attestations.filter((a) => a.heures);
+    const byReg = D.REGIONS.map((r) => ({ l: r.name, v: db.resas.filter((x) => x.region === r.name && ['Réalisée', 'Attestée'].includes(x.statut)).reduce((a, x) => a + x.ha, 0), c: r.color }));
+    const types = ['Individuel', 'GIE', 'Coopérative'].map((t, i) => ({ l: t, v: db.farmers.filter((f) => f.type === t).length, c: ['#0070f2', '#30914c', '#e76500'][i] }));
+    return App.head(crumb('Tableau de bord PPP'), 'Tableau de bord du PPP de mécanisation', 'Autorité contractante : MASAE · Opérateur : SPV COSIAS · Année 1 d’exploitation (2027)') +
+      App.kpis([
+        { l: 'Forfait 2027 payé', v: F.mds(s.paid), f: 'sur 12,00 Mds engagés' },
+        { l: 'Heures attestées (cumul)', v: F.n(s.hrsAtt), f: 'janvier – juillet 2027' },
+        { l: 'Agriculteurs agréés', v: F.n(s.agrees), f: s.aInstruire + ' demandes en instruction' },
+        { l: 'Disponibilité flotte', v: F.pct(s.dispo, 1), f: 'SLA ≥ 90 %', c: s.dispo >= 90 ? '#256f3a' : '#aa5f00' },
+      ]) +
+      `<div class="grid g2"><div class="card"><h3>Heures de mécanisation attestées par mois</h3>${App.bars(att.map((a) => ({ l: a.mois.slice(0, 4), v: a.heures })), { color: '#0a6b3d', unit: 'h' })}</div>
+       <div class="card"><h3>Surfaces mécanisées par région (ha, prestations réalisées)</h3>${App.bars(byReg, { unit: 'ha' })}</div>
+       <div class="card"><h3>Typologie des bénéficiaires</h3>${App.donut(types, { label: F.n(db.farmers.length), sub: 'bénéficiaires' })}</div>
+       <div class="card"><h3>Consommation des heures subventionnées</h3>${db.quotas.map((q) => `<div style="margin:10px 0"><div style="display:flex;justify-content:space-between"><b>${esc(q.region)}</b><span class="muted small">${F.n(q.consomme)} / ${F.n(q.attribue)} h</span></div>${App.bar(q.consomme, q.attribue, q.consomme / q.attribue > .85 ? 'crit' : 'pos')}</div>`).join('')}</div></div>
+       <div class="strip info">Indicateurs contractuels issus du modèle financier V4 (scénario Base) : taux d’utilisation 85 % en année 1, 98 % à partir de l’année 3, 120 jours travaillés par an.</div>`;
+  }
+
+  function agrements(id) {
+    const db = App.db;
+    if (id) return agrementDetail(db.demandes.find((d) => d.id === id));
+    const a = App.account();
+    const rows = a.region ? db.demandes.filter((d) => d.region === a.region) : db.demandes;
+    const L = App.list({ key: 'm-agr', title: 'Demandes d’agrément', rows,
+      search: (r) => r.id + r.nom + r.commune, go: (r) => App.go(B + '/agrements/' + r.id),
+      filters: [{ id: 'st', label: 'Statut', opts: ['Soumise', 'En instruction', 'Approuvée', 'Rejetée'], get: (r) => r.statut }, { id: 'rg', label: 'Région', opts: D.REGIONS.map((r) => r.name), get: (r) => r.region }, { id: 'ty', label: 'Type', opts: ['Individuel', 'GIE', 'Coopérative'], get: (r) => r.type }],
+      cols: [{ h: 'Référence', v: (r) => `<b>${r.id}</b>` }, { h: 'Demandeur', v: (r) => esc(r.nom) + `<div class="small muted">${r.type}</div>` }, { h: 'Région / commune', v: (r) => esc(r.region) + `<div class="small muted">${esc(r.commune)}</div>` },
+        { h: 'Culture', v: (r) => esc(r.culture) }, { h: 'Superficie (ha)', num: 1, v: (r) => F.n(r.sup) }, { h: 'Déposée le', v: (r) => F.d(r.date) }, { h: 'Statut', v: (r) => App.status(r.statut) }] });
+    return { html: App.head(crumb('Demandes d’agrément'), 'Demandes d’agrément', a.region ? 'Périmètre : SDDR ' + esc(a.region) : 'Instruction SDDR puis décision DMER') + L.html, after: L.after };
+  }
+  function agrementDetail(d) {
+    if (!d) return '<div class="empty">Demande introuvable.</div>';
+    const open = d.statut === 'Soumise' || d.statut === 'En instruction';
+    const acc = App.account();
+    const isSddr = !!acc.region;
+    const actions = open ? (isSddr && d.statut === 'Soumise' ? `<button class="btn accept" data-a="avis">Émettre l’avis SDDR</button>` :
+      `<button class="btn accept" data-a="ok">Approuver l’agrément</button><button class="btn reject" data-a="ko">Rejeter</button>${d.statut === 'Soumise' ? '<button class="btn" data-a="instr">Mettre en instruction</button>' : ''}`) : '';
+    const tl = [{ t: 'Demande déposée', d: F.d(d.date), cls: 'done' }, { t: 'Avis SDDR ' + (d.avisSddr ? ': ' + d.avisSddr : '(en attente)'), d: d.avisSddr ? 'Service départemental' : '', cls: d.avisSddr ? 'done' : '' },
+      { t: d.statut === 'Approuvée' ? 'Agrément accordé par la DMER' : d.statut === 'Rejetée' ? 'Demande rejetée : ' + d.motif : 'Décision DMER', d: '', cls: d.statut === 'Approuvée' ? 'done' : d.statut === 'Rejetée' ? 'late' : '' }];
+    return { html: App.objectPage({ crumbs: [{ l: 'Accueil', go: B }, { l: 'Demandes d’agrément', go: B + '/agrements' }, { l: d.id }], title: esc(d.nom), sub: d.id + ' · ' + d.type, status: d.statut, actions,
+      attrs: [['Région', esc(d.region)], ['Superficie', F.n(d.sup) + ' ha', 1], ['Quota d’heures proposé', F.n(d.quotaPropose) + ' h', 1], ['Avis SDDR', esc(d.avisSddr || '—')]],
+      sections: [{ t: 'Demandeur', html: App.fields([['Type', d.type], ['Nom / raison sociale', esc(d.nom)], ['Téléphone', esc(d.tel)], ['Commune', esc(d.commune)], ['Culture principale', esc(d.culture)], ['Membres', F.n(d.membres)]]) },
+        { t: 'Pièces justificatives', html: d.pieces.map((p) => `<div style="padding:6px 0">${I('doc', 16)} ${esc(p)} <span class="status s-pos" style="margin-left:8px">Reçue</span></div>`).join('') },
+        { t: 'Circuit de décision', html: App.timeline(tl) },
+        { t: 'Règles d’éligibilité (rappel)', html: `<ul class="small"><li>Exploitation située dans une des 5 zones de la Phase 1 (Thiès, Kaolack, Saint-Louis, Tambacounda, Ziguinchor).</li><li>Quota indicatif : environ 4 heures par hectare et par campagne, plus 20 heures de base.</li><li>Priorité aux petits producteurs, aux femmes et aux jeunes (objectif du projet).</li><li>Part État : 50 % du tarif horaire, imputée sur le forfait annuel ; le reste est payé par l’usager (mobile money, coopérative).</li></ul>` }] }),
+      after: (root) => root.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => {
+        const a = b.dataset.a;
+        if (a === 'instr') { d.statut = 'En instruction'; App.log('Demande mise en instruction', d.id); App.save(); App.toast('Demande mise en instruction'); App.render(); }
+        if (a === 'avis') App.dialog({ title: 'Avis du SDDR', body: `<div class="field"><label>Avis</label><select data-v><option>Favorable</option><option>Favorable sous réserve de visite terrain</option><option>Défavorable</option></select></div>`, ok: 'Transmettre à la DMER', onOk: (dl) => { d.avisSddr = dl.querySelector('[data-v]').value; d.statut = 'En instruction'; App.log('Avis SDDR émis', d.id); App.save(); App.toast('Avis transmis à la DMER'); App.render(); } });
+        if (a === 'ok') App.dialog({ title: 'Approuver l’agrément', body: `<p>Un numéro d’agrément sera attribué à <b>${esc(d.nom)}</b> et un SMS de confirmation lui sera envoyé.</p><div class="field"><label>Quota d’heures subventionnées pour la campagne</label><input class="input" type="number" data-q value="${d.quotaPropose}"></div>`, ok: 'Approuver', okClass: 'primary', onOk: (dl) => {
+          const q = +dl.querySelector('[data-q]').value || d.quotaPropose; d.statut = 'Approuvée';
+          const nid = 'AGR-27-' + String(App.db.farmers.length + 1).padStart(5, '0');
+          App.db.farmers.push({ id: nid, nom: d.nom, type: d.type, region: d.region, commune: d.commune, culture: d.culture, sup: d.sup, membres: d.membres, tel: d.tel, quota: q, used: 0, femmes: /femme/i.test(d.nom), statut: 'Agréé', dateAgr: D.DEMO_DATE, cni: '—' });
+          const qq = App.db.quotas.find((x) => x.region === d.region); if (qq) { qq.attribue += q; qq.agriculteurs++; }
+          App.db.notifications.cosias.unshift({ t: 'Nouvel agriculteur agréé : ' + d.nom + ' (' + nid + ')', d: F.d(D.DEMO_DATE) });
+          App.log('Agrément accordé ' + nid, d.id); App.save(); App.toast('Agrément ' + nid + ' accordé'); App.render(); } });
+        if (a === 'ko') App.dialog({ title: 'Rejeter la demande', body: `<div class="field"><label>Motif du rejet</label><select data-m><option>Pièces justificatives incomplètes</option><option>Exploitation hors zone de couverture Phase 1</option><option>Doublon avec un agrément existant</option></select></div>`, ok: 'Rejeter', okClass: 'reject', onOk: (dl) => { d.statut = 'Rejetée'; d.motif = dl.querySelector('[data-m]').value; App.log('Demande rejetée', d.id); App.save(); App.toast('Demande rejetée'); App.render(); } });
+      }) };
+  }
+
+  function agriculteurs(id) {
+    const db = App.db;
+    if (id) {
+      const f = db.farmers.find((x) => x.id === id); if (!f) return '<div class="empty">Introuvable</div>';
+      const rs = db.resas.filter((r) => r.farmerId === f.id);
+      return { html: App.objectPage({ crumbs: [{ l: 'Accueil', go: B }, { l: 'Agriculteurs agréés', go: B + '/agriculteurs' }, { l: f.id }], title: esc(f.nom), sub: f.id + ' · ' + f.type + ' · agréé le ' + F.d(f.dateAgr), status: f.statut,
+        actions: f.statut === 'Agréé' ? '<button class="btn reject" data-s>Suspendre l’agrément</button>' : '<button class="btn accept" data-s>Réactiver</button>',
+        attrs: [['Région', esc(f.region)], ['Superficie', F.n(f.sup) + ' ha', 1], ['Quota', F.n(f.quota) + ' h', 1], ['Consommé', F.n(f.used) + ' h', 1]],
+        sections: [{ t: 'Informations', html: App.fields([['Commune', esc(f.commune)], ['Culture principale', esc(f.culture)], ['Membres', F.n(f.membres)], ['Téléphone', esc(f.tel)], ['Structure féminine', f.femmes ? 'Oui' : 'Non']]) },
+          { t: 'Heures subventionnées', html: App.bar(f.used, f.quota, 'pos') + `<p class="small muted">${F.n(f.quota - f.used)} heures restantes sur la campagne.</p>` },
+          { t: 'Prestations (' + rs.length + ')', html: rs.length ? `<table><tr><th>Réf.</th><th>Opération</th><th>Date</th><th class="num">Heures</th><th>Statut</th></tr>${rs.map((r) => `<tr><td>${r.id}</td><td>${esc(r.operation)}</td><td>${F.d(r.date)}</td><td class="num">${r.heuresReelles || r.heures}</td><td>${App.status(r.statut)}</td></tr>`).join('')}</table>` : '<div class="muted">Aucune prestation.</div>' }] }),
+        after: (root) => { const b = root.querySelector('[data-s]'); b.onclick = () => { f.statut = f.statut === 'Agréé' ? 'Suspendu' : 'Agréé'; App.log('Statut agrément : ' + f.statut, f.id); App.save(); App.toast('Statut mis à jour'); App.render(); }; } };
+    }
+    const L = App.list({ key: 'm-farm', title: 'Agriculteurs agréés', rows: db.farmers, search: (r) => r.id + r.nom + r.commune, go: (r) => App.go(B + '/agriculteurs/' + r.id),
+      filters: [{ id: 'rg', label: 'Région', opts: D.REGIONS.map((r) => r.name), get: (r) => r.region }, { id: 'ty', label: 'Type', opts: ['Individuel', 'GIE', 'Coopérative'], get: (r) => r.type }, { id: 'st', label: 'Statut', opts: ['Agréé', 'Suspendu'], get: (r) => r.statut }],
+      cols: [{ h: 'N° agrément', v: (r) => `<b>${r.id}</b>` }, { h: 'Bénéficiaire', v: (r) => esc(r.nom) + `<div class="small muted">${r.type}${r.femmes ? ' · femmes' : ''}</div>` }, { h: 'Région', v: (r) => esc(r.region) + `<div class="small muted">${esc(r.commune)}</div>` }, { h: 'Culture', v: (r) => esc(r.culture) },
+        { h: 'Sup. (ha)', num: 1, v: (r) => F.n(r.sup) }, { h: 'Heures (conso / quota)', v: (r) => `<div style="min-width:120px">${App.bar(r.used, r.quota)}<span class="small muted">${r.used} / ${r.quota} h</span></div>` }, { h: 'Statut', v: (r) => App.status(r.statut) }] });
+    return { html: App.head(crumb('Agriculteurs agréés'), 'Agriculteurs agréés', 'Registre des bénéficiaires des heures subventionnées') + L.html, after: L.after };
+  }
+
+  function quotas() {
+    const db = App.db, can = App.can('quota');
+    const tot = db.quotas.reduce((s, q) => s + q.enveloppe, 0);
+    return { html: App.head(crumb('Heures subventionnées'), 'Enveloppes d’heures subventionnées – campagne 2027', 'Répartition régionale des heures acquises au titre du forfait') +
+      App.kpis([{ l: 'Enveloppe nationale', v: F.n(tot) + ' h', f: 'heures tracteur-équivalent' }, { l: 'Attribuée aux agriculteurs', v: F.n(db.quotas.reduce((s, q) => s + q.attribue, 0)) + ' h' }, { l: 'Consommée', v: F.n(db.quotas.reduce((s, q) => s + q.consomme, 0)) + ' h' }, { l: 'Part État par heure', v: '50 %', f: 'modèle financier V4' }]) +
+      `<div class="table-wrap"><div class="table-toolbar"><span class="tt">Enveloppes régionales</span></div><table><tr><th>Région</th><th>Zone</th><th class="num">Agriculteurs</th><th class="num">Enveloppe (h)</th><th class="num">Attribuée (h)</th><th class="num">Consommée (h)</th><th>Taux de consommation</th><th></th></tr>
+      ${db.quotas.map((q, i) => `<tr><td><b>${esc(q.region)}</b></td><td class="muted">${esc(q.zone)}</td><td class="num">${F.n(q.agriculteurs)}</td><td class="num">${F.n(q.enveloppe)}</td><td class="num">${F.n(q.attribue)}</td><td class="num">${F.n(q.consomme)}</td><td style="min-width:140px">${App.bar(q.consomme, q.enveloppe, q.consomme / q.enveloppe > .8 ? 'crit' : 'pos')}<span class="small muted">${F.n(100 * q.consomme / q.enveloppe)} %</span></td><td>${can ? `<button class="btn" data-q="${i}">Ajuster</button>` : ''}</td></tr>`).join('')}</table></div>
+      <div class="strip info">Hypothèse de démonstration : enveloppe = 340 heures par tracteur affecté à la région. Le contrat définitif fixera le volume d’heures correspondant au forfait de 12 Mds FCFA.</div>`,
+      after: (root) => root.querySelectorAll('[data-q]').forEach((b) => b.onclick = () => { const q = db.quotas[+b.dataset.q];
+        App.dialog({ title: 'Ajuster l’enveloppe – ' + q.region, body: `<div class="field"><label>Nouvelle enveloppe (heures)</label><input class="input" type="number" data-v value="${q.enveloppe}"></div>`, ok: 'Enregistrer', onOk: (dl) => { q.enveloppe = +dl.querySelector('[data-v]').value || q.enveloppe; App.log('Enveloppe ajustée ' + q.region, F.n(q.enveloppe) + ' h'); App.save(); App.toast('Enveloppe mise à jour'); App.render(); } }); }) };
+  }
+
+  function attestations(id) {
+    const db = App.db;
+    if (id) {
+      const a = db.attestations.find((x) => x.id === id); if (!a) return '<div class="empty">Introuvable</div>';
+      const acts = (a.statut === 'Soumise au MASAE' && App.can('attestation') && App.account().login === 'masae.dmer') ? '<button class="btn accept" data-a="ok">Valider le service fait</button><button class="btn reject" data-a="ko">Retourner à COSIAS</button>'
+        : (a.statut === 'Validée – à payer' && App.can('paiement')) ? '<button class="btn primary" data-a="pay">Ordonnancer le paiement</button>' : '';
+      return { html: App.objectPage({ crumbs: [{ l: 'Accueil', go: B }, { l: 'Attestations de service fait', go: B + '/attestations' }, { l: a.id }], title: 'Attestation de service fait – ' + a.mois, sub: a.id + ' · émise par la SPV COSIAS', status: a.statut, actions: acts,
+        attrs: [['Heures réalisées', F.n(a.heures) + ' h', 1], ['Prestations', F.n(a.prestations), 1], ['Disponibilité flotte', a.dispo ? a.dispo + ' %' : '—', 1], ['Montant net', F.fcfa(a.forfait - a.penalite)]],
+        sections: [{ t: 'Décompte', html: `<table><tr><td>Quote-part mensuelle du forfait (12 Mds / 12)</td><td class="num">${F.fcfa(a.forfait)}</td></tr><tr><td>Pénalités de performance (SLA disponibilité / délais)</td><td class="num" style="color:var(--neg)">− ${F.fcfa(a.penalite)}</td></tr><tr><td><b>Net à payer</b></td><td class="num"><b>${F.fcfa(a.forfait - a.penalite)}</b></td></tr></table>` },
+          { t: 'Indicateurs de performance', html: App.fields([['Agriculteurs servis', F.n(a.agriculteurs)], ['Heures GPS certifiées', F.n(Math.round(a.heures * .97))], ['Écart déclaratif / GPS', '3 %'], ['Disponibilité', a.dispo ? a.dispo + ' % (seuil 90 %)' : '—'], ['Réclamations reçues', String(Math.round(a.prestations / 300))]]) },
+          { t: 'Circuit', html: App.timeline([{ t: 'Soumise par COSIAS', d: F.d(a.soumis), cls: a.soumis ? 'done' : '' }, { t: 'Validée par la DMER', d: F.d(a.valide), cls: a.valide ? 'done' : '' }, { t: 'Paiement ordonnancé par la DAF', d: F.d(a.paye), cls: a.paye ? 'done' : '' }]) }] }),
+        after: (root) => root.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => {
+          if (b.dataset.a === 'ok') App.dialog({ title: 'Valider le service fait', body: `Confirmez-vous le service fait de <b>${a.mois}</b> pour un montant net de <b>${F.fcfa(a.forfait - a.penalite)}</b> ?`, ok: 'Valider', onOk: () => { a.statut = 'Validée – à payer'; a.valide = D.DEMO_DATE; App.db.notifications.cosias.unshift({ t: 'Attestation ' + a.mois + ' validée par le MASAE', d: F.d(D.DEMO_DATE) }); App.log('Service fait validé', a.id); App.save(); App.toast('Attestation validée, transmise à la DAF'); App.render(); } });
+          if (b.dataset.a === 'ko') App.dialog({ title: 'Retourner l’attestation', body: '<div class="field"><label>Observation</label><textarea data-o>Justifier l’écart entre heures déclarées et heures GPS.</textarea></div>', ok: 'Retourner', okClass: 'reject', onOk: () => { a.statut = 'En cours de période'; a.soumis = null; App.log('Attestation retournée', a.id); App.save(); App.toast('Attestation retournée à COSIAS'); App.render(); } });
+          if (b.dataset.a === 'pay') App.dialog({ title: 'Ordonnancer le paiement', body: `Paiement de <b>${F.fcfa(a.forfait - a.penalite)}</b> sur le compte séquestre de la SPV COSIAS.`, ok: 'Ordonnancer', onOk: () => { a.statut = 'Payée'; a.paye = D.DEMO_DATE; App.log('Paiement ordonnancé', a.id); App.save(); App.toast('Paiement ordonnancé'); App.render(); } });
+        }) };
+    }
+    const L = App.list({ key: 'm-att', title: 'Attestations 2027', rows: db.attestations, search: (r) => r.id + r.mois, go: (r) => App.go(B + '/attestations/' + r.id),
+      filters: [{ id: 'st', label: 'Statut', opts: ['Payée', 'Validée – à payer', 'Soumise au MASAE', 'En cours de période', 'À venir'], get: (r) => r.statut }],
+      cols: [{ h: 'Référence', v: (r) => `<b>${r.id}</b>` }, { h: 'Période', v: (r) => r.mois }, { h: 'Heures', num: 1, v: (r) => r.heures ? F.n(r.heures) : '—' }, { h: 'Disponibilité', num: 1, v: (r) => r.dispo ? r.dispo + ' %' : '—' }, { h: 'Pénalités', num: 1, v: (r) => r.penalite ? F.m(r.penalite, 1) : '—' }, { h: 'Net (FCFA)', num: 1, v: (r) => F.n(r.forfait - r.penalite) }, { h: 'Statut', v: (r) => App.status(r.statut) }] });
+    return { html: App.head(crumb('Attestations de service fait'), 'Attestations de service fait', 'Relevés mensuels soumis par COSIAS, validés par la DMER, payés par la DAF') + L.html, after: L.after };
+  }
+
+  function forfait() {
+    const db = App.db; const paid = db.attestations.filter((a) => a.statut === 'Payée');
+    const pTot = paid.reduce((s, a) => s + a.forfait - a.penalite, 0), pen = db.attestations.reduce((s, a) => s + a.penalite, 0);
+    return App.head(crumb('Paiement du forfait'), 'Paiement du forfait annuel – 2027', 'Forfait non indexé de 12 Mds FCFA HT par an, soit 60 Mds FCFA sur 5 ans') +
+      App.kpis([{ l: 'Forfait annuel', v: '12,00 Mds', f: '1,00 Md par mois' }, { l: 'Payé à date', v: F.mds(pTot), f: paid.length + ' mensualités' }, { l: 'Pénalités appliquées', v: F.m(pen, 1), f: 'FCFA' }, { l: 'Reste à payer 2027', v: F.mds(12e9 - pTot - pen) }]) +
+      `<div class="grid g2"><div class="card"><h3>Échéancier mensuel (M FCFA)</h3>${App.bars(db.attestations.map((a) => ({ l: a.mois.slice(0, 3), v: (a.forfait - a.penalite) / 1e6, c: a.statut === 'Payée' ? '#30914c' : a.statut.startsWith('Validée') || a.statut.startsWith('Soumise') ? '#e76500' : '#bcc3ca' })), { fmt: (v) => F.n(v) })}
+      <div class="chart-legend"><span><i style="background:#30914c"></i>Payée</span><span><i style="background:#e76500"></i>En validation</span><span><i style="background:#bcc3ca"></i>À venir</span></div></div>
+      <div class="card"><h3>Engagement pluriannuel de l’État</h3><table><tr><th>Année</th><th class="num">Forfait (Mds)</th><th>Statut</th></tr>${D.MODEL.years.map((y, i) => `<tr><td>${y}</td><td class="num">12,00</td><td>${App.status(i === 0 ? 'En cours' : 'Planifiée')}</td></tr>`).join('')}<tr><td><b>Total</b></td><td class="num"><b>60,00</b></td><td></td></tr></table>
+      <div class="strip warn">Garanties prévues : cession des créances du contrat PPP aux prêteurs, compte séquestre et cascade des flux (waterfall).</div></div></div>`;
+  }
+
+  function qualite() {
+    const db = App.db; const s = stats();
+    const recl = db.reclamations; const res = recl.filter((r) => r.statut === 'Résolue');
+    const notes = db.resas.filter((r) => r.note); const moy = notes.reduce((a, r) => a + r.note, 0) / (notes.length || 1);
+    const rows = [
+      ['Disponibilité de la flotte', '≥ 90 %', F.pct(s.dispo, 1), s.dispo >= 90 ? 'Conforme' : 'À surveiller'],
+      ['Délai moyen d’intervention après réservation', '≤ 5 jours', '3,8 jours', 'Conforme'],
+      ['Traitement des réclamations', '≤ 5 jours', F.n(res.reduce((a, r) => a + r.delai, 0) / (res.length || 1), 1) + ' jours', 'Conforme'],
+      ['Satisfaction usagers (note /5)', '≥ 4,0', F.n(moy, 2), moy >= 4 ? 'Conforme' : 'À surveiller'],
+      ['Tracteurs équipés d’un GPS actif', '100 %', F.pct(100 * db.fleet.filter((e) => e.gps === 'Actif').length / db.fleet.filter((e) => e.type === 'Tracteur').length, 1), 'À surveiller'],
+      ['Révisions préventives à l’heure', '≥ 95 %', '96,4 %', 'Conforme'],
+    ];
+    const reg = D.REGIONS.map((r) => { const f = db.fleet.filter((e) => e.region === r.name); return { l: r.name, v: Math.round(1000 * f.filter((e) => e.statut === 'En mission' || e.statut === 'Disponible').length / f.length) / 10, c: r.color }; });
+    return App.head(crumb('Qualité de service'), 'Qualité de service et indicateurs SLA', 'Supervision et contrôle de la qualité des services rendus par l’opérateur') +
+      `<div class="table-wrap" style="margin-bottom:16px"><table><tr><th>Indicateur</th><th>Cible contractuelle</th><th>Réalisé</th><th>Évaluation</th></tr>${rows.map((r) => `<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td>${r[2]}</td><td>${App.status(r[3])}</td></tr>`).join('')}</table></div>
+      <div class="card"><h3>Disponibilité de la flotte par région (%)</h3>${App.bars(reg, { fmt: (v) => F.n(v, 1) })}</div>
+      <div class="strip info">Les cibles affichées sont des propositions pour l’annexe de performance du contrat ; elles devront être arrêtées dans le rapport d’évaluation préalable.</div>`;
+  }
+
+  function reclamations() {
+    const db = App.db;
+    const L = App.list({ key: 'm-rec', title: 'Réclamations', rows: db.reclamations, search: (r) => r.id + r.farmer + r.objet,
+      filters: [{ id: 'st', label: 'Statut', opts: ['Ouverte', 'En traitement', 'Résolue'], get: (r) => r.statut }, { id: 'rg', label: 'Région', opts: D.REGIONS.map((r) => r.name), get: (r) => r.region }],
+      cols: [{ h: 'Référence', v: (r) => `<b>${r.id}</b>` }, { h: 'Agriculteur', v: (r) => esc(r.farmer) }, { h: 'Région', v: (r) => esc(r.region) }, { h: 'Objet', v: (r) => esc(r.objet) }, { h: 'Prestation', v: (r) => r.resa }, { h: 'Date', v: (r) => F.d(r.date) }, { h: 'Statut', v: (r) => App.status(r.statut) }] });
+    return { html: App.head(crumb('Réclamations'), 'Réclamations des usagers', 'Suivi en lecture seule ; le traitement est assuré par COSIAS') + L.html, after: L.after };
+  }
+
+  function flotte() {
+    const db = App.db;
+    return App.head(crumb('Flotte par région'), 'Flotte par région', 'Déploiement Phase 1 : centre principal de Thiès et 4 centres régionaux de maintenance') +
+      `<div class="region-grid">${D.REGIONS.map((r) => { const f = db.fleet.filter((e) => e.region === r.name); const t = f.filter((e) => e.type === 'Tracteur').length;
+        const st = (s) => f.filter((e) => e.statut === s).length;
+        return `<div class="region"><div class="n" style="color:${r.color}">${r.name}</div><div class="z">${esc(r.zone)}</div><div style="font-size:28px;font-weight:300;margin:10px 0 0">${t}</div><div class="small muted">tracteurs · ${f.length - t} motoculteurs</div>
+          <div style="margin-top:10px" class="small">${App.status('En mission')} ${st('En mission')}<br>${App.status('Disponible')} ${st('Disponible')}<br>${App.status('En maintenance')} ${st('En maintenance')}<br>${App.status('Immobilisé')} ${st('Immobilisé')}</div><div class="small muted" style="margin-top:8px">${esc(r.centre)}</div></div>`; }).join('')}</div>
+      <div class="card" style="margin-top:16px"><h3>Répartition par puissance</h3>${App.donut(D.TARIFS.map((t, i) => ({ l: t.label, v: db.fleet.filter((e) => e.code === t.code).length, c: ['#0070f2', '#30914c', '#e76500', '#7858ff', '#c0399f'][i] })), { label: F.n(db.fleet.length), sub: 'engins' })}</div>`;
+  }
+
+  function prestations() {
+    const db = App.db;
+    const L = App.list({ key: 'm-prs', title: 'Prestations', rows: db.resas, search: (r) => r.id + r.farmer + r.operation,
+      filters: [{ id: 'st', label: 'Statut', opts: ['Soumise', 'Confirmée', 'Planifiée', 'En cours', 'Réalisée', 'Attestée', 'Annulée'], get: (r) => r.statut }, { id: 'rg', label: 'Région', opts: D.REGIONS.map((r) => r.name), get: (r) => r.region }],
+      cols: [{ h: 'Référence', v: (r) => `<b>${r.id}</b>` }, { h: 'Agriculteur', v: (r) => esc(r.farmer) }, { h: 'Région', v: (r) => esc(r.region) }, { h: 'Opération', v: (r) => esc(r.operation) + `<div class="small muted">${esc(r.engin)}</div>` }, { h: 'Date', v: (r) => F.d(r.date) }, { h: 'Ha', num: 1, v: (r) => r.ha }, { h: 'Part État (FCFA)', num: 1, v: (r) => F.n(r.partEtat) }, { h: 'Statut', v: (r) => App.status(r.statut) }] });
+    return { html: App.head(crumb('Prestations'), 'Prestations de mécanisation', 'Toutes les prestations réalisées au profit des agriculteurs agréés') + L.html, after: L.after };
+  }
+
+  function contrat() {
+    const m = D.MODEL;
+    return App.head(crumb('Contrat & procédure'), 'Contrat PPP de mécanisation agricole', 'Offre d’initiative privée de réalisation (OIPR) – PPP à paiement mixte') +
+      `<div class="grid g2"><div class="card"><h3>Caractéristiques</h3>${App.fields([['Autorité contractante', 'MASAE'], ['Opérateur', 'SPV COSIAS SA (capital 500 M FCFA, 5 × 20 %)'], ['Membres', 'EMG-SA (chef de file), CCBM, DIASS INDUSTRIES, OUMOU GROUP, SISMAR'], ['Cadre juridique', 'Loi n°2021-23 du 02/03/2021, Décret n°2021-1443'], ['Durée', '5 ans renouvelable'], ['Forfait État', '12 Mds FCFA HT / an, non indexé'], ['Paiement usager', 'Tarif horaire, part État 50 %'], ['Fournisseur', 'ALBAYRAK (Turquie)']])}</div>
+      <div class="card"><h3>Investissement Phase 1 – ${F.mds(m.capex)}</h3><table>${m.capexDetail.map(([l, v]) => `<tr><td>${esc(l)}</td><td class="num">${F.n(v, 2)} Mds</td></tr>`).join('')}</table>
+      <p class="small muted">Financement : 80 % dette (Türk Eximbank 11,20 Mds à 4 % ; pool bancaire local 5,19 Mds à 7 %) et 20 % fonds propres (4,10 Mds).</p></div></div>
+      <div class="card"><h3>Procédure et jalons</h3>${App.timeline([
+        { t: 'Réunion chez le Ministre avec ALBAYRAK et Türk Eximbank', d: '27/08/2025', cls: 'done' },
+        { t: 'Fiche projet, OIPR et modèle financier V4', d: '12/05/2026', cls: 'done' },
+        { t: 'Revue à la DMER : avancement estimé à 80-90 %', d: '19/05/2026', cls: 'done' },
+        { t: 'Dépôt officiel de l’OIPR (réf. COSIAS/AC/2026/001)', d: '27/07/2026 · reçue le 11/08/2026', cls: 'done' },
+        { t: 'Lettre de relance (réf. COSIAS/AC/2026/002)', d: '23/09/2026', cls: 'done' },
+        { t: 'Accusé de réception du MASAE (délai légal : 30 jours)', d: 'Simulation', cls: 'sim' },
+        { t: 'Décision du MASAE (120 jours) puis avis de l’UNAPPP (45 jours)', d: 'Simulation', cls: 'sim' },
+        { t: 'Signature du contrat, closing financier, livraison de la flotte', d: 'Simulation', cls: 'sim' },
+        { t: 'Année 1 d’exploitation – campagne 2027', d: 'Scénario de la démonstration', cls: 'sim' }])}</div>`;
+  }
+})();
+
+</script>
+<script>
+/* Espace COSIAS – administration de la SPV (exploitation, flotte, maintenance, facturation, finances) */
+(function () {
+  'use strict';
+  const D = window.COSIAS_DATA, F = App.fmt, esc = App.esc, I = App.icon;
+  const B = '#/cosias';
+  const crumb = (...l) => [{ l: 'Accueil', go: B }].concat(l.map((x) => typeof x === 'string' ? { l: x } : x));
+
+  App.spaces.cosias = (p) => {
+    const [app, id] = p;
+    const v = { cockpit, prestations, flotte, maintenance, conducteurs, centres, facturation, finances, tarifs, reclamations, utilisateurs, journal }[app];
+    return v ? v(id) : home();
+  };
+
+  function home() {
+    const db = App.db, a = App.account();
+    const st = (s) => db.fleet.filter((e) => e.statut === s).length;
+    const soumises = db.resas.filter((r) => r.statut === 'Soumise').length;
+    const otOpen = db.ots.filter((o) => o.statut !== 'Clôturé').length;
+    const util = 100 * st('En mission') / db.fleet.length;
+    return App.launchpad('Bonjour ' + esc(a.name.split(' ')[0]), [
+      { title: 'Pilotage', tiles: [
+        { title: 'Cockpit d’exploitation', sub: 'Activité et performance', go: B + '/cockpit', spark: App.spark([62, 58, 66, 71, 79, 85, 88], '#0070f2'), icon: 'gauge', foot: 'Taux d’utilisation 2027 (%)' },
+        { title: 'Finances & financement', sub: 'Modèle V4 · dette · ratios', go: B + '/finances', kpi: '2,56', unit: 'x DSCR min', kc: 'pos', icon: 'bank', foot: 'Covenant ≥ 1,20x' },
+        { title: 'Facturation', sub: 'Usagers et forfait État', go: B + '/facturation', kpi: F.n(db.resas.filter((r) => r.paiement === 'En attente').length), unit: 'impayés', kc: 'crit', icon: 'money', foot: 'Attestation mensuelle MASAE' },
+      ] },
+      { title: 'Exploitation', tiles: [
+        { title: 'Demandes de prestation', sub: 'À confirmer et planifier', go: B + '/prestations', kpi: soumises, kc: soumises ? 'crit' : 'pos', icon: 'calendar', foot: db.resas.length + ' prestations au total', badge: soumises ? 'Nouveau' : '' },
+        { title: 'Flotte', sub: 'Tracteurs et motoculteurs', go: B + '/flotte', kpi: F.n(util, 0), unit: '% en mission', kc: 'info', icon: 'tractor', foot: F.n(db.fleet.length) + ' engins · GPS' },
+        { title: 'Conducteurs', sub: 'CDI et saisonniers', go: B + '/conducteurs', kpi: db.drivers.length, icon: 'users', foot: '90 CDI · 90 CDD hivernage' },
+        { title: 'Centres', sub: 'Thiès + 4 centres régionaux', go: B + '/centres', kpi: 5, icon: 'building', foot: 'Capacité Thiès : 120-150 tracteurs' },
+      ] },
+      { title: 'Maintenance (SISMAR)', tiles: [
+        { title: 'Ordres de travail', sub: 'Préventif et correctif', go: B + '/maintenance', kpi: otOpen, kc: 'crit', unit: 'ouverts', icon: 'wrench', foot: st('Immobilisé') + ' engins immobilisés' },
+      ] },
+      { title: 'Relation usagers et référentiels', tiles: [
+        { title: 'Réclamations', sub: 'À traiter', go: B + '/reclamations', kpi: db.reclamations.filter((r) => r.statut !== 'Résolue').length, kc: 'crit', icon: 'msg', foot: 'Délai cible : 5 jours' },
+        { title: 'Grille tarifaire', sub: 'FCFA par heure', go: B + '/tarifs', kpi: '30-60', unit: 'k FCFA/h', icon: 'tag', foot: 'Tracteurs 75 à 105 CV' },
+        { title: 'Utilisateurs & rôles', sub: 'Habilitations', go: B + '/utilisateurs', kpi: D.ACCOUNTS.length, icon: 'key', foot: '3 espaces' },
+        { title: 'Journal d’audit', sub: 'Traçabilité des actions', go: B + '/journal', kpi: db.journal.length, icon: 'list', foot: 'Session de démonstration' },
+      ] },
+    ]);
+  }
+
+  function cockpit() {
+    const db = App.db, st = (s) => db.fleet.filter((e) => e.statut === s).length;
+    const hMois = db.attestations.filter((a) => a.heures);
+    const ca = db.resas.filter((r) => ['Réalisée', 'Attestée'].includes(r.statut));
+    return App.head(crumb('Cockpit'), 'Cockpit d’exploitation', 'Campagne d’hivernage 2027 – situation au ' + F.d(D.DEMO_DATE)) +
+      App.kpis([{ l: 'Engins en mission', v: F.n(st('En mission')), f: 'sur ' + F.n(db.fleet.length) }, { l: 'Heures réalisées 2027', v: F.n(hMois.reduce((s, a) => s + a.heures, 0)), f: 'cible An1 : 85 % de capacité' },
+        { l: 'CA prévisionnel 2027', v: '14,7 Mds', f: 'dont forfait État 12 Mds' }, { l: 'Prestations à planifier', v: db.resas.filter((r) => r.statut === 'Soumise' || r.statut === 'Confirmée').length, c: '#aa5f00' }]) +
+      `<div class="grid g2"><div class="card"><h3>État de la flotte</h3>${App.donut([{ l: 'En mission', v: st('En mission'), c: '#0070f2' }, { l: 'Disponible', v: st('Disponible'), c: '#30914c' }, { l: 'En maintenance', v: st('En maintenance'), c: '#e76500' }, { l: 'Immobilisé', v: st('Immobilisé'), c: '#d20a0a' }], { label: F.n(db.fleet.length), sub: 'engins' })}</div>
+      <div class="card"><h3>Heures réalisées par mois</h3>${App.bars(hMois.map((a) => ({ l: a.mois.slice(0, 4), v: a.heures })), { unit: 'h' })}</div>
+      <div class="card"><h3>Prestations par opération</h3>${App.bars(D.OPERATIONS.map((o) => ({ l: o.label.split(' ')[0], v: ca.filter((r) => r.opCode === o.code).length })), { color: '#7858ff' })}</div>
+      <div class="card"><h3>Activité par centre</h3><table><tr><th>Centre</th><th class="num">Engins</th><th class="num">En mission</th><th class="num">OT ouverts</th></tr>${D.REGIONS.map((r) => { const f = db.fleet.filter((e) => e.region === r.name); return `<tr><td>${esc(r.centre)}</td><td class="num">${f.length}</td><td class="num">${f.filter((e) => e.statut === 'En mission').length}</td><td class="num">${db.ots.filter((o) => o.region === r.name && o.statut !== 'Clôturé').length}</td></tr>`; }).join('')}</table></div></div>`;
+  }
+
+  // ----- Prestations (réservations) -----
+  function prestations(id) {
+    const db = App.db;
+    if (id) return prestationDetail(db.resas.find((r) => r.id === id));
+    const L = App.list({ key: 'c-prs', title: 'Prestations', rows: db.resas, search: (r) => r.id + r.farmer + r.operation + (r.equipement || ''), go: (r) => App.go(B + '/prestations/' + r.id),
+      filters: [{ id: 'st', label: 'Statut', opts: ['Soumise', 'Confirmée', 'Planifiée', 'En cours', 'Réalisée', 'Attestée', 'Annulée'], get: (r) => r.statut }, { id: 'rg', label: 'Région', opts: D.REGIONS.map((r) => r.name), get: (r) => r.region }, { id: 'pa', label: 'Paiement usager', opts: ['Payé', 'En attente', 'Remboursé'], get: (r) => r.paiement }],
+      cols: [{ h: 'Référence', v: (r) => `<b>${r.id}</b>` }, { h: 'Agriculteur', v: (r) => esc(r.farmer) + `<div class="small muted">${r.farmerId}</div>` }, { h: 'Région', v: (r) => esc(r.region) + `<div class="small muted">${esc(r.commune)}</div>` },
+        { h: 'Opération', v: (r) => esc(r.operation) + `<div class="small muted">${esc(r.engin)}</div>` }, { h: 'Date', v: (r) => F.d(r.date) }, { h: 'Heures', num: 1, v: (r) => r.heuresReelles || r.heures }, { h: 'Engin', v: (r) => r.equipement || '<span class="muted">—</span>' }, { h: 'Montant (FCFA)', num: 1, v: (r) => F.n(r.montant) }, { h: 'Statut', v: (r) => App.status(r.statut) }] });
+    return { html: App.head(crumb('Prestations'), 'Demandes de prestation', 'Confirmation, planification des engins et conducteurs, clôture avec heures GPS') + L.html, after: L.after };
+  }
+  function prestationDetail(r) {
+    if (!r) return '<div class="empty">Introuvable.</div>';
+    const db = App.db; const steps = ['Soumise', 'Confirmée', 'Planifiée', 'En cours', 'Réalisée', 'Attestée'];
+    const k = steps.indexOf(r.statut);
+    const next = { Soumise: '<button class="btn accept" data-a="conf">Confirmer</button><button class="btn reject" data-a="ann">Refuser</button>', Confirmée: '<button class="btn primary" data-a="plan">Planifier (engin + conducteur)</button><button class="btn reject" data-a="ann">Annuler</button>', Planifiée: '<button class="btn primary" data-a="start">Démarrer la mission</button>', 'En cours': '<button class="btn accept" data-a="end">Clôturer avec heures GPS</button>' }[r.statut] || '';
+    const eq = r.equipement && db.fleet.find((e) => e.id === r.equipement); const dr = r.conducteur && db.drivers.find((d) => d.id === r.conducteur);
+    return { html: App.objectPage({ crumbs: crumb({ l: 'Prestations', go: B + '/prestations' }, r.id), title: esc(r.operation) + ' – ' + esc(r.farmer), sub: r.id + ' · ' + esc(r.commune) + ' (' + esc(r.region) + ')', status: r.statut, actions: next,
+      attrs: [['Date prévue', F.d(r.date)], ['Surface', r.ha + ' ha', 1], ['Heures', (r.heuresReelles || r.heures) + ' h', 1], ['Montant total', F.fcfa(r.montant)]],
+      sections: [
+        { t: 'Avancement', html: App.timeline(steps.map((s, i) => ({ t: s, cls: r.statut === 'Annulée' ? '' : i <= k ? 'done' : '' }))) + (r.statut === 'Annulée' ? App.status('Annulée') : '') },
+        { t: 'Affectation', html: App.fields([['Engin demandé', esc(r.engin)], ['Outil', esc(r.outil)], ['Engin affecté', eq ? `<a data-go="${B}/flotte/${eq.id}">${eq.id}</a> · ${eq.modele}` : '—'], ['Conducteur', dr ? esc(dr.nom) + ' · ' + dr.tel : '—'], ['Centre de rattachement', eq ? esc(eq.centre) : '—']]) },
+        { t: 'Financement de la prestation', html: `<table><tr><td>Tarif engin + outil × heures</td><td class="num">${F.fcfa(r.montant)}</td></tr><tr><td>Part État (50 %, imputée sur le forfait MASAE)</td><td class="num">${F.fcfa(r.partEtat)}</td></tr><tr><td>Part usager (${esc(r.canal)})</td><td class="num">${F.fcfa(r.partUsager)} ${App.status(r.paiement)}</td></tr></table>` },
+      ] }),
+      after: (root) => root.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => {
+        const a = b.dataset.a; const done = (msg) => { App.log(msg, r.id); App.save(); App.toast(msg); App.render(); };
+        if (a === 'conf') { r.statut = 'Confirmée'; App.db.notifications.agriculteur.unshift({ t: 'Votre demande ' + r.id + ' est confirmée', d: F.d(D.DEMO_DATE) }); done('Prestation confirmée'); }
+        if (a === 'ann') App.dialog({ title: 'Annuler la prestation', body: 'La part usager éventuellement payée sera remboursée.', ok: 'Annuler la prestation', okClass: 'reject', cancel: 'Retour', onOk: () => { r.statut = 'Annulée'; if (r.paiement === 'Payé') r.paiement = 'Remboursé'; done('Prestation annulée'); } });
+        if (a === 'plan') {
+          const code = D.TARIFS.find((t) => t.label === r.engin).code;
+          const dispo = db.fleet.filter((e) => e.code === code && e.statut === 'Disponible' && e.region === r.region).slice(0, 12);
+          const drs = db.drivers.filter((d) => d.region === r.region).slice(0, 12);
+          App.dialog({ title: 'Planifier la prestation', body: dispo.length ? `<div class="field"><label>Engin disponible (${esc(r.region)})</label><select data-e>${dispo.map((e) => `<option value="${e.id}">${e.id} · ${e.modele} · ${e.heures} h moteur</option>`).join('')}</select></div><div class="field" style="margin-top:10px"><label>Conducteur</label><select data-d>${drs.map((d) => `<option value="${d.id}">${esc(d.nom)} (${d.contrat})</option>`).join('')}</select></div><div class="field" style="margin-top:10px"><label>Date d’intervention</label><input class="input" type="date" data-dt value="${r.date}"></div>` : '<div class="strip warn">Aucun engin de ce type disponible dans la région. Réaffecter depuis un autre centre.</div>', ok: dispo.length ? 'Planifier' : null,
+            onOk: (dl) => { r.equipement = dl.querySelector('[data-e]').value; r.conducteur = dl.querySelector('[data-d]').value; r.date = dl.querySelector('[data-dt]').value || r.date; r.statut = 'Planifiée'; const e = db.fleet.find((x) => x.id === r.equipement); e.statut = 'En mission';
+              App.db.notifications.agriculteur.unshift({ t: 'Prestation ' + r.id + ' planifiée le ' + F.d(r.date), d: F.d(D.DEMO_DATE) }); done('Prestation planifiée'); } });
+        }
+        if (a === 'start') { r.statut = 'En cours'; done('Mission démarrée'); }
+        if (a === 'end') App.dialog({ title: 'Clôturer la mission', body: `<div class="field"><label>Heures moteur relevées par GPS</label><input class="input" type="number" data-h value="${r.heures}"></div><div class="field" style="margin-top:10px"><label>Surface travaillée (ha)</label><input class="input" type="number" data-ha value="${r.ha}"></div>`, ok: 'Clôturer', onOk: (dl) => {
+          r.heuresReelles = +dl.querySelector('[data-h]').value || r.heures; r.ha = +dl.querySelector('[data-ha]').value || r.ha; r.statut = 'Réalisée';
+          const e = db.fleet.find((x) => x.id === r.equipement); if (e) { e.statut = 'Disponible'; e.heures += r.heuresReelles; }
+          const f = db.farmers.find((x) => x.id === r.farmerId); if (f) f.used = Math.min(f.quota, f.used + r.heuresReelles);
+          done('Prestation réalisée et heures imputées'); } });
+      }) };
+  }
+
+  // ----- Flotte -----
+  function flotte(id) {
+    const db = App.db;
+    if (id) {
+      const e = db.fleet.find((x) => x.id === id); if (!e) return '<div class="empty">Introuvable</div>';
+      const ots = db.ots.filter((o) => o.equipement === e.id); const rs = db.resas.filter((r) => r.equipement === e.id); const dr = e.conducteur && db.drivers.find((d) => d.id === e.conducteur);
+      const tar = D.TARIFS.find((t) => t.code === e.code);
+      return { html: App.objectPage({ crumbs: crumb({ l: 'Flotte', go: B + '/flotte' }, e.id), title: e.id + ' – ' + e.modele, sub: 'N° de série ' + e.serie + ' · ' + esc(e.centre), status: e.statut,
+        actions: e.statut === 'Disponible' || e.statut === 'En mission' ? '<button class="btn" data-a="mnt">Envoyer en maintenance</button>' : '<button class="btn accept" data-a="ok">Remettre en service</button>',
+        attrs: [['Heures moteur', F.n(e.heures) + ' h', 1], ['Prochaine révision', F.n(e.prochaineRevision) + ' h', 1], ['Disponibilité', e.dispo + ' %', 1], ['GPS', App.status(e.gps)]],
+        sections: [{ t: 'Fiche technique', html: App.fields([['Type', e.type], ['Modèle', e.modele], ['Puissance', e.cv + ' CV'], ['Prix d’acquisition', F.fcfa(tar.prix)], ['Tarif horaire', F.fcfa(tar.tarif) + ' / h'], ['Mise en service', F.d(e.miseService)], ['Région', esc(e.region)], ['Conducteur attitré', dr ? esc(dr.nom) : '—']]) },
+          { t: 'Géolocalisation', html: e.gps === 'Sans GPS' ? '<div class="muted">Motoculteur non équipé de balise GPS.</div>' : `<div class="strip info">Dernière position : ${e.lat}° N, ${Math.abs(e.lng)}° O · ${esc(e.region)} · mise à jour il y a 6 min</div>` },
+          { t: 'Maintenance (' + ots.length + ')', html: ots.length ? `<table><tr><th>OT</th><th>Objet</th><th>Ouvert le</th><th>Statut</th></tr>${ots.map((o) => `<tr class="click" data-go="${B}/maintenance/${o.id}"><td>${o.id}</td><td>${esc(o.objet)}</td><td>${F.d(o.ouvert)}</td><td>${App.status(o.statut)}</td></tr>`).join('')}</table>` : '<div class="muted">Aucun ordre de travail.</div>' },
+          { t: 'Missions (' + rs.length + ')', html: rs.length ? `<table><tr><th>Prestation</th><th>Agriculteur</th><th>Date</th><th>Statut</th></tr>${rs.map((r) => `<tr class="click" data-go="${B}/prestations/${r.id}"><td>${r.id}</td><td>${esc(r.farmer)}</td><td>${F.d(r.date)}</td><td>${App.status(r.statut)}</td></tr>`).join('')}</table>` : '<div class="muted">Aucune mission enregistrée.</div>' }] }),
+        after: (root) => root.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => {
+          if (b.dataset.a === 'mnt') App.dialog({ title: 'Créer un ordre de travail', body: `<div class="field"><label>Objet</label><input class="input" data-o value="Révision ${e.prochaineRevision} h"></div><div class="field" style="margin-top:10px"><label>Type</label><select data-t><option>Préventive</option><option>Corrective</option></select></div>`, ok: 'Créer l’OT', onOk: (dl) => {
+            const oid = 'OT-27-' + String(3200 + db.ots.length).padStart(5, '0'); db.ots.unshift({ id: oid, equipement: e.id, modele: e.modele, region: e.region, centre: e.centre, type: dl.querySelector('[data-t]').value, objet: dl.querySelector('[data-o]').value, priorite: 'Moyenne', statut: 'Planifié', ouvert: D.DEMO_DATE, technicien: 'À affecter', cout: 0 });
+            e.statut = 'En maintenance'; App.log('OT créé ' + oid, e.id); App.save(); App.toast('Ordre de travail ' + oid + ' créé'); App.render(); } });
+          if (b.dataset.a === 'ok') { e.statut = 'Disponible'; db.ots.filter((o) => o.equipement === e.id && o.statut !== 'Clôturé').forEach((o) => o.statut = 'Clôturé'); App.log('Remise en service', e.id); App.save(); App.toast('Engin remis en service'); App.render(); }
+        }) };
+    }
+    const L = App.list({ key: 'c-fl', title: 'Engins', rows: db.fleet, search: (r) => r.id + r.serie + r.modele, go: (r) => App.go(B + '/flotte/' + r.id),
+      filters: [{ id: 'ty', label: 'Modèle', opts: D.TARIFS.map((t) => t.label), get: (r) => D.TARIFS.find((t) => t.code === r.code).label }, { id: 'st', label: 'Statut', opts: ['En mission', 'Disponible', 'En maintenance', 'Immobilisé'], get: (r) => r.statut }, { id: 'rg', label: 'Région', opts: D.REGIONS.map((r) => r.name), get: (r) => r.region }, { id: 'gps', label: 'GPS', opts: ['Actif', 'Signal perdu', 'Sans GPS'], get: (r) => r.gps }],
+      cols: [{ h: 'Engin', v: (r) => `<b>${r.id}</b><div class="small muted">${r.serie}</div>` }, { h: 'Modèle', v: (r) => r.modele }, { h: 'Centre', v: (r) => esc(r.centre) }, { h: 'Heures moteur', num: 1, v: (r) => F.n(r.heures) }, { h: 'Prochaine révision', num: 1, v: (r) => F.n(r.prochaineRevision) + ' h' }, { h: 'GPS', v: (r) => App.status(r.gps) }, { h: 'Statut', v: (r) => App.status(r.statut) }] });
+    return { html: App.head(crumb('Flotte'), 'Flotte d’engins', '520 tracteurs ALBAYRAK (75 à 105 CV) et 350 motoculteurs – Phase 1') + L.html, after: L.after };
+  }
+
+  // ----- Maintenance -----
+  function maintenance(id) {
+    const db = App.db;
+    if (id) {
+      const o = db.ots.find((x) => x.id === id); if (!o) return '<div class="empty">Introuvable</div>';
+      return { html: App.objectPage({ crumbs: crumb({ l: 'Ordres de travail', go: B + '/maintenance' }, o.id), title: esc(o.objet), sub: o.id + ' · ' + o.type + ' · ' + esc(o.centre), status: o.statut,
+        actions: o.statut !== 'Clôturé' ? '<button class="btn accept" data-a="close">Clôturer l’OT</button>' + (o.statut !== 'Attente pièces' ? '<button class="btn" data-a="pcs">Commander des pièces</button>' : '') : '',
+        attrs: [['Engin', `<a data-go="${B}/flotte/${o.equipement}">${o.equipement}</a>`], ['Priorité', App.status(o.priorite)], ['Ouvert le', F.d(o.ouvert)], ['Coût estimé', F.fcfa(o.cout)]],
+        sections: [{ t: 'Détails', html: App.fields([['Modèle', o.modele], ['Technicien', esc(o.technicien)], ['Région', esc(o.region)], ['Type', o.type], ['Prestataire', 'SISMAR – garant technique']]) },
+          { t: 'Pièces et main-d’œuvre', html: `<table><tr><th>Désignation</th><th class="num">Qté</th><th class="num">Montant</th></tr><tr><td>Kit de filtration (huile, gasoil, air)</td><td class="num">1</td><td class="num">${F.n(Math.round(o.cout * .35))}</td></tr><tr><td>Lubrifiants</td><td class="num">18 L</td><td class="num">${F.n(Math.round(o.cout * .15))}</td></tr><tr><td>Main-d’œuvre atelier</td><td class="num">${Math.max(2, Math.round(o.cout / 60000))} h</td><td class="num">${F.n(Math.round(o.cout * .5))}</td></tr></table>` }] }),
+        after: (root) => root.querySelectorAll('[data-a]').forEach((b) => b.onclick = () => {
+          if (b.dataset.a === 'close') { o.statut = 'Clôturé'; const e = db.fleet.find((x) => x.id === o.equipement); if (e && !db.ots.some((x) => x.equipement === e.id && x.statut !== 'Clôturé')) e.statut = 'Disponible'; App.log('OT clôturé', o.id); App.save(); App.toast('OT clôturé, engin remis à disposition'); App.render(); }
+          if (b.dataset.a === 'pcs') { o.statut = 'Attente pièces'; App.log('Commande de pièces', o.id); App.save(); App.toast('Demande de pièces transmise au magasin central de Thiès'); App.render(); }
+        }) };
+    }
+    const L = App.list({ key: 'c-ot', title: 'Ordres de travail', rows: db.ots, search: (r) => r.id + r.equipement + r.objet, go: (r) => App.go(B + '/maintenance/' + r.id),
+      filters: [{ id: 'st', label: 'Statut', opts: ['Planifié', 'En cours', 'Diagnostic', 'Attente pièces', 'Clôturé'], get: (r) => r.statut }, { id: 'ty', label: 'Type', opts: ['Préventive', 'Corrective'], get: (r) => r.type }, { id: 'rg', label: 'Région', opts: D.REGIONS.map((r) => r.name), get: (r) => r.region }],
+      cols: [{ h: 'OT', v: (r) => `<b>${r.id}</b>` }, { h: 'Engin', v: (r) => r.equipement + `<div class="small muted">${r.modele}</div>` }, { h: 'Objet', v: (r) => esc(r.objet) }, { h: 'Type', v: (r) => r.type }, { h: 'Centre', v: (r) => esc(r.centre) }, { h: 'Priorité', v: (r) => App.status(r.priorite) }, { h: 'Ouvert le', v: (r) => F.d(r.ouvert) }, { h: 'Statut', v: (r) => App.status(r.statut) }] });
+    return { html: App.head(crumb('Maintenance'), 'Ordres de travail – maintenance', 'Maintenance préventive (révisions 250 h) et corrective, assurée par SISMAR') + L.html, after: L.after };
+  }
+
+  function conducteurs() {
+    const L = App.list({ key: 'c-drv', title: 'Conducteurs', rows: App.db.drivers, search: (r) => r.id + r.nom,
+      filters: [{ id: 'ct', label: 'Contrat', opts: ['CDI', 'CDD saisonnier'], get: (r) => r.contrat }, { id: 'rg', label: 'Région', opts: D.REGIONS.map((r) => r.name), get: (r) => r.region }],
+      cols: [{ h: 'Matricule', v: (r) => `<b>${r.id}</b>` }, { h: 'Nom', v: (r) => esc(r.nom) }, { h: 'Téléphone', v: (r) => r.tel }, { h: 'Contrat', v: (r) => r.contrat }, { h: 'Permis', v: (r) => r.permis }, { h: 'Région', v: (r) => esc(r.region) }, { h: 'Heures 2027', num: 1, v: (r) => F.n(r.heures) }] });
+    return { html: App.head(crumb('Conducteurs'), 'Conducteurs de tracteurs', 'Modèle V4 : 90 permanents et 90 CDD (6 mois, pic d’hivernage) ; 350 opérateurs de motoculteurs saisonniers') + L.html, after: L.after };
+  }
+
+  function centres() {
+    const db = App.db;
+    return App.head(crumb('Centres'), 'Centres de maintenance et d’exploitation', 'Foncier à sécuriser (point ouvert du dossier)') +
+      `<div class="grid g3">${D.REGIONS.map((r, i) => { const f = db.fleet.filter((e) => e.region === r.name);
+        return `<div class="card"><h3 style="color:${r.color}">${esc(r.centre)}</h3><div class="small muted">${esc(r.zone)}</div>${App.fields([['Superficie', i === 0 ? '4 à 5 ha' : '~1 ha'], ['Investissement', i === 0 ? '3,02 Mds FCFA' : '275 M FCFA'], ['Engins rattachés', F.n(f.length)], ['Techniciens', i === 0 ? '9' : '4'], ['OT ouverts', F.n(db.ots.filter((o) => o.region === r.name && o.statut !== 'Clôturé').length)], ['Foncier', App.status('À surveiller')]])}
+          ${i === 0 ? '<p class="small muted">Maintenance lourde, logistique centrale, formation, pilotage national de la flotte. Capacité 120 à 150 tracteurs en maintenance simultanée.</p>' : ''}</div>`; }).join('')}</div>`;
+  }
+
+  function facturation() {
+    const db = App.db;
+    const att = db.attestations;
+    const imp = db.resas.filter((r) => r.paiement === 'En attente');
+    const enc = db.resas.filter((r) => r.paiement === 'Payé').reduce((s, r) => s + r.partUsager, 0);
+    const canAct = App.can('facturation');
+    const cur = att.find((a) => a.statut === 'En cours de période');
+    return { html: App.head(crumb('Facturation'), 'Facturation – paiements mixtes', 'Forfait État (attestations mensuelles) et paiements usagers (mobile money, coopératives)') +
+      App.kpis([{ l: 'Forfait encaissé 2027', v: F.mds(att.filter((a) => a.statut === 'Payée').reduce((s, a) => s + a.forfait - a.penalite, 0)) }, { l: 'Attestations en validation', v: att.filter((a) => a.statut === 'Soumise au MASAE' || a.statut === 'Validée – à payer').length }, { l: 'Parts usagers encaissées', v: F.m(enc, 1), f: 'FCFA (échantillon)' }, { l: 'Parts usagers en attente', v: imp.length, c: '#aa5f00' }]) +
+      `<div class="table-wrap" style="margin-bottom:16px"><div class="table-toolbar"><span class="tt">Attestations de service fait – forfait MASAE</span>${canAct && cur ? `<button class="btn primary" data-sub>Générer et soumettre ${esc(cur.mois)}</button>` : ''}</div><table><tr><th>Référence</th><th>Période</th><th class="num">Heures</th><th class="num">Net (FCFA)</th><th>Soumise</th><th>Validée</th><th>Payée</th><th>Statut</th></tr>
+      ${att.map((a) => `<tr><td><b>${a.id}</b></td><td>${a.mois}</td><td class="num">${a.heures ? F.n(a.heures) : '—'}</td><td class="num">${F.n(a.forfait - a.penalite)}</td><td>${F.d(a.soumis)}</td><td>${F.d(a.valide)}</td><td>${F.d(a.paye)}</td><td>${App.status(a.statut)}</td></tr>`).join('')}</table></div>
+      <div class="table-wrap"><div class="table-toolbar"><span class="tt">Parts usagers en attente de paiement (${imp.length})</span><button class="btn" data-rel>Relancer par SMS</button></div><table><tr><th>Prestation</th><th>Agriculteur</th><th>Canal</th><th class="num">Part usager</th><th>Date</th></tr>${imp.slice(0, 15).map((r) => `<tr class="click" data-go="${B}/prestations/${r.id}"><td>${r.id}</td><td>${esc(r.farmer)}</td><td>${r.canal}</td><td class="num">${F.n(r.partUsager)}</td><td>${F.d(r.date)}</td></tr>`).join('')}</table></div>`,
+      after: (root) => {
+        const s = root.querySelector('[data-sub]'); if (s) s.onclick = () => App.dialog({ title: 'Soumettre l’attestation – ' + cur.mois, body: `<p>Les heures sont consolidées depuis les balises GPS et les prestations clôturées.</p>${App.fields([['Heures consolidées', F.n(29400)], ['Disponibilité constatée', '92 %'], ['Montant demandé', F.fcfa(1e9)]])}<div class="strip warn">En démonstration, la période d’août est soumise par anticipation.</div>`, ok: 'Soumettre au MASAE', onOk: () => {
+          cur.heures = 29400; cur.prestations = 3100; cur.agriculteurs = 2100; cur.dispo = 92; cur.statut = 'Soumise au MASAE'; cur.soumis = D.DEMO_DATE;
+          App.db.notifications.ministere.unshift({ t: 'Attestation de service fait – ' + cur.mois + ' soumise par COSIAS', d: F.d(D.DEMO_DATE) }); App.log('Attestation soumise', cur.id); App.save(); App.toast('Attestation soumise au MASAE'); App.render(); } });
+        root.querySelector('[data-rel]').onclick = () => { App.log('Relance SMS impayés', imp.length + ' usagers'); App.toast(imp.length + ' SMS de relance envoyés (simulation)'); };
+      } };
+  }
+
+  function finances() {
+    const m = D.MODEL;
+    const debt = m.years.map((y, i) => { const enc = i === 0 ? 16.39 : 16.39 - 4.0975 * i; return { y, enc, svc: m.service[i] }; });
+    return App.head(crumb('Finances'), 'Finances et financement du projet', 'Modèle financier V4 Rev. MMT – scénario Base') +
+      App.kpis([{ l: 'Investissement Phase 1', v: F.mds(m.capex), f: '100 % décaissé en 2026' }, { l: 'TRI fonds propres', v: F.pct(m.triEq, 1), f: 'VAN ' + F.n(m.vanEq, 2) + ' Mds (hurdle 15 %)' }, { l: 'TRI projet', v: F.pct(m.triProj, 1), f: 'VAN ' + F.n(m.vanProj, 2) + ' Mds' }, { l: 'DSCR min / moyen', v: F.n(m.dscrMin, 2) + 'x / ' + F.n(m.dscrMoy, 2) + 'x', f: 'covenant 1,20x · LLCR ' + F.n(m.llcr, 2) + 'x' }]) +
+      `<div class="grid g2"><div class="card"><h3>Plan de financement</h3>${App.donut([{ l: 'Türk Eximbank (4 %)', v: 11.2, c: '#0070f2' }, { l: 'Pool bancaire local (7 %)', v: 5.19, c: '#7858ff' }, { l: 'Capital SPV', v: 0.5, c: '#30914c' }, { l: 'Apport des associés', v: 3.6, c: '#e76500' }], { label: '20,49', sub: 'Mds FCFA' })}
+        <div class="strip warn">Points ouverts : apport de 3,6 Mds des associés à formaliser ; term sheet du pool local (La Banque Agricole chef de file) non signée ; risque de change USD sur le crédit Eximbank (+5 % ≈ 560 M FCFA).</div></div>
+      <div class="card"><h3>Compte de résultat prévisionnel (Mds FCFA)</h3><table><tr><th></th>${m.years.map((y) => `<th class="num">${y}</th>`).join('')}</tr>
+        <tr><td>Chiffre d’affaires</td>${m.ca.map((v) => `<td class="num">${F.n(v, 1)}</td>`).join('')}</tr><tr><td>dont forfait État</td>${m.years.map(() => '<td class="num">12,0</td>').join('')}</tr>
+        <tr><td>EBITDA</td>${m.ebitda.map((v) => `<td class="num">${F.n(v, 1)}</td>`).join('')}</tr><tr><td>Résultat net</td>${m.rn.map((v) => `<td class="num">${F.n(v, 1)}</td>`).join('')}</tr>
+        <tr><td>Taux d’utilisation</td>${m.util.map((v) => `<td class="num">${v} %</td>`).join('')}</tr></table>
+        <p class="small muted">MOIC ${F.n(m.moic, 2)}x · dividendes cumulés 14,4 Mds · point mort de la dette à 42 % de taux d’utilisation.</p></div>
+      <div class="card"><h3>EBITDA vs service de la dette (Mds FCFA)</h3>${App.bars(m.years.map((y, i) => ({ l: String(y), v: m.ebitda[i] })), { color: '#30914c', fmt: (v) => F.n(v, 1) })}${App.bars(debt.map((d) => ({ l: String(d.y), v: d.svc })), { color: '#d20a0a', h: 120, fmt: (v) => F.n(v, 2) })}<div class="chart-legend"><span><i style="background:#30914c"></i>EBITDA</span><span><i style="background:#d20a0a"></i>Service de la dette (estimation : différé en 2027, amortissement linéaire 2028-2031)</span></div></div>
+      <div class="card"><h3>Échéancier de la dette senior (estimation)</h3><table><tr><th>Année</th><th class="num">Encours début (Mds)</th><th class="num">Service (Mds)</th></tr>${debt.map((d) => `<tr><td>${d.y}</td><td class="num">${F.n(d.enc, 2)}</td><td class="num">${F.n(d.svc, 2)}</td></tr>`).join('')}</table>
+        <p class="small muted">Eximbank 11,20 Mds à 4 % et pool local 5,19 Mds à 7 %, 5 ans dont 1 an de différé.</p></div></div>`;
+  }
+
+  function tarifs() {
+    return App.head(crumb('Grille tarifaire'), 'Grille tarifaire', 'Tarifs horaires du modèle V4 (scénario Base), non indexés. Part État : 50 %.') +
+      `<div class="grid g2"><div class="table-wrap"><div class="table-toolbar"><span class="tt">Engins</span></div><table><tr><th>Engin</th><th class="num">Parc</th><th class="num">Tarif (FCFA/h)</th><th class="num">Part État</th><th class="num">Part usager</th></tr>${D.TARIFS.map((t) => `<tr><td><b>${t.label}</b></td><td class="num">${t.qty}</td><td class="num">${F.n(t.tarif)}</td><td class="num">${F.n(t.tarif / 2)}</td><td class="num">${F.n(t.tarif / 2)}</td></tr>`).join('')}</table></div>
+      <div class="table-wrap"><div class="table-toolbar"><span class="tt">Outils attelés (supplément)</span></div><table><tr><th>Outil</th><th class="num">Tarif (FCFA/h)</th></tr>${D.OUTILS.map((o) => `<tr><td>${o.label}</td><td class="num">${o.tarif ? F.n(o.tarif) : 'inclus'}</td></tr>`).join('')}</table></div></div>
+      <div class="strip info">Variante « optimiste » du modèle : 25 000 à 50 000 FCFA/h selon la puissance, motoculteur 5 500 FCFA/h.</div>`;
+  }
+
+  function reclamations(id) {
+    const db = App.db;
+    const L = App.list({ key: 'c-rec', title: 'Réclamations', rows: db.reclamations, search: (r) => r.id + r.farmer + r.objet, go: (r) => {
+      App.dialog({ title: r.id + ' – ' + r.objet, body: `${App.fields([['Agriculteur', esc(r.farmer)], ['Prestation', r.resa], ['Région', esc(r.region)], ['Date', F.d(r.date)], ['Statut', App.status(r.statut)]])}<div class="field" style="margin-top:12px"><label>Réponse à l’usager</label><textarea data-r>Bonjour, nous avons pris en compte votre réclamation. </textarea></div>`, ok: r.statut === 'Résolue' ? null : 'Répondre et clôturer', onOk: () => { r.statut = 'Résolue'; App.log('Réclamation résolue', r.id); App.save(); App.toast('Réclamation clôturée, SMS envoyé'); App.render(); } }); },
+      filters: [{ id: 'st', label: 'Statut', opts: ['Ouverte', 'En traitement', 'Résolue'], get: (r) => r.statut }],
+      cols: [{ h: 'Référence', v: (r) => `<b>${r.id}</b>` }, { h: 'Agriculteur', v: (r) => esc(r.farmer) }, { h: 'Objet', v: (r) => esc(r.objet) }, { h: 'Prestation', v: (r) => r.resa }, { h: 'Date', v: (r) => F.d(r.date) }, { h: 'Statut', v: (r) => App.status(r.statut) }] });
+    return { html: App.head(crumb('Réclamations'), 'Réclamations des usagers', 'Service clients – OUMOU GROUP') + L.html, after: L.after };
+  }
+
+  function utilisateurs() {
+    return App.head(crumb('Utilisateurs'), 'Utilisateurs et rôles', 'Comptes de démonstration de la plateforme') +
+      `<div class="table-wrap"><table><tr><th>Identifiant</th><th>Nom</th><th>Espace</th><th>Rôle</th><th>Habilitations</th></tr>${D.ACCOUNTS.map((a) => `<tr><td><b>${a.login}</b></td><td>${esc(a.name)}</td><td>${esc(App.SPACES[a.space].short)}</td><td>${esc(a.role)}</td><td>${(a.perms || ['réservation', 'paiement', 'réclamation']).map((p) => `<span class="chip">${p}</span>`).join('')}</td></tr>`).join('')}</table></div>`;
+  }
+  function journal() {
+    const j = App.db.journal;
+    return App.head(crumb('Journal d’audit'), 'Journal d’audit', 'Actions effectuées dans cette session de démonstration (stockées dans le navigateur)') +
+      `<div class="table-wrap">${j.length ? `<table><tr><th>Date</th><th>Utilisateur</th><th>Action</th><th>Objet</th></tr>${j.map((x) => `<tr><td>${esc(x.date)}</td><td>${esc(x.user)}</td><td>${esc(x.action)}</td><td>${esc(x.objet)}</td></tr>`).join('')}</table>` : '<div class="empty">Aucune action enregistrée pour le moment.</div>'}</div>`;
+  }
+})();
+
+</script>
+
+
+</body>
+</html>

@@ -151,16 +151,23 @@
     agriculteur: { label: 'Espace Agriculteurs agréés', short: 'Espace Agriculteur', color: '#b35c00', icon: 'leaf' },
   };
   App.SPACES = SPACES;
+  const MODE = App.MODE = window.COSIAS_MODE || 'all';
+  const ALLOWED = MODE === 'backoffice' ? ['ministere', 'cosias'] : MODE === 'usagers' ? ['agriculteur'] : Object.keys(SPACES);
+  App.ALLOWED = ALLOWED;
+  const HOME = MODE === 'usagers' ? '#/accueil' : '#/login';
   App.go = (h) => { location.hash = h; };
   App.parse = () => { const parts = location.hash.replace(/^#\/?/, '').split('?')[0].split('/').filter(Boolean).map(decodeURIComponent); return parts; };
 
   App.render = () => {
     const root = document.getElementById('app'); const parts = App.parse();
     document.querySelectorAll('.popover,.dlg-back').forEach((p) => p.remove());
-    if (parts[0] === 'login' || !parts.length) { document.body.className = ''; root.innerHTML = App.views.login(parts[1]); App.views.loginAfter(root, parts[1]); return; }
+    if (!parts.length) { App.go(HOME); return; }
+    if (parts[0] === 'accueil' && MODE !== 'backoffice' && App.views.accueil) { document.body.className = 'landing'; root.innerHTML = App.views.accueil(); App.views.accueilAfter && App.views.accueilAfter(root); window.scrollTo(0, 0); return; }
+    if (parts[0] === 'inscription' && MODE === 'backoffice') { App.go(HOME); return; }
+    if (parts[0] === 'login') { if (parts[1] && !ALLOWED.includes(parts[1])) { App.go('#/login/' + ALLOWED[0]); return; } document.body.className = ''; root.innerHTML = App.views.login(parts[1]); App.views.loginAfter(root, parts[1]); return; }
     if (parts[0] === 'inscription') { root.innerHTML = App.views.inscription(); App.views.inscriptionAfter(root); return; }
     const space = parts[0];
-    if (!SPACES[space]) { App.go('#/login'); return; }
+    if (!SPACES[space] || !ALLOWED.includes(space)) { App.go(HOME); return; }
     if (!App.session || App.session.space !== space) { App.go('#/login/' + space); return; }
     document.documentElement.style.setProperty('--accent', SPACES[space].color);
     const view = App.spaces[space];
@@ -222,15 +229,15 @@
 
   // ---------- Connexion ----------
   App.views.login = (space) => {
-    space = SPACES[space] ? space : 'ministere';
+    space = ALLOWED.includes(space) ? space : ALLOWED[0];
     const m = D.MODEL;
     return `<div class="login-wrap"><section class="login-art"><svg class="star" viewBox="0 0 100 100"><polygon points="50,5 61,38 96,38 68,58 79,92 50,72 21,92 32,58 4,38 39,38" fill="#fff"/></svg>
-      <div><div style="display:flex;gap:12px;align-items:center"><div class="logo-mark" style="width:44px;height:44px;font-size:16px;background:rgba(255,255,255,.18)">CS</div><b style="font-size:18px">COSIAS · Sunu Allô Tracteur</b></div>
-      <h1 style="margin-top:48px">Plateforme de gestion du PPP de mécanisation agricole</h1>
-      <p>Un portail unique pour l’autorité contractante (MASAE), l’opérateur COSIAS et les agriculteurs agréés : agréments, heures subventionnées, réservations de tracteurs, suivi de flotte, attestations de service fait et paiement du forfait.</p></div>
+      <div><div style="display:flex;gap:12px;align-items:center"><div class="logo-mark" style="width:44px;height:44px;font-size:16px;background:rgba(255,255,255,.18)">CS</div><b style="font-size:18px">${MODE === 'usagers' ? 'Sunu Allô Tracteur · Espace agriculteurs' : MODE === 'backoffice' ? 'COSIAS · Back-office PPP' : 'COSIAS · Sunu Allô Tracteur'}</b></div>
+      <h1 style="margin-top:48px">${MODE === 'usagers' ? 'Votre tracteur, à l’heure, près de chez vous' : 'Plateforme de gestion du PPP de mécanisation agricole'}</h1>
+      <p>${MODE === 'usagers' ? 'Réservez labour, semis ou offsetage en quelques clics. L’État prend en charge la moitié du prix de chaque heure ; vous payez le reste par mobile money.' : MODE === 'backoffice' ? 'Espace de travail de l’autorité contractante (MASAE) et de l’opérateur COSIAS : agréments, heures subventionnées, prestations, flotte, maintenance, attestations de service fait et paiement du forfait.' : 'Un portail unique pour l’autorité contractante (MASAE), l’opérateur COSIAS et les agriculteurs agréés : agréments, heures subventionnées, réservations de tracteurs, suivi de flotte, attestations de service fait et paiement du forfait.'}</p>${MODE === 'usagers' ? '<p><a href="#/accueil" style="color:#fff;text-decoration:underline">← Retour à l’accueil</a></p>' : ''}</div>
       <div class="facts"><div><b>520</b>tracteurs ALBAYRAK</div><div><b>350</b>motoculteurs</div><div><b>${F.n(m.forfait / 1e9)} Mds</b>forfait annuel État</div><div><b>5</b>régions · 5 centres</div><div><b>50 %</b>part État par heure</div><div><b>5 ans</b>contrat renouvelable</div></div></section>
-      <section class="login-form"><div class="login-card"><h1>Connexion</h1><div class="sub">Choisissez votre espace</div>
-      <div class="space-pick">${Object.keys(SPACES).map((k) => `<button data-sp="${k}" class="${k === space ? 'on' : ''}">${App.icon(SPACES[k].icon, 22)}${esc(SPACES[k].short.replace('Espace ', ''))}</button>`).join('')}</div>
+      <section class="login-form"><div class="login-card"><h1>Connexion</h1><div class="sub">${ALLOWED.length > 1 ? 'Choisissez votre espace' : 'Espace des agriculteurs agréés'}</div>
+      <div class="space-pick">${ALLOWED.length < 2 ? '' : ALLOWED.map((k) => `<button data-sp="${k}" class="${k === space ? 'on' : ''}">${App.icon(SPACES[k].icon, 22)}${esc(SPACES[k].short.replace('Espace ', ''))}</button>`).join('')}</div>
       <form data-login><div class="field"><label>Identifiant</label><input class="input" name="u" autocomplete="username" required></div>
       <div class="field"><label>Mot de passe</label><input class="input" name="p" type="password" autocomplete="current-password" required></div>
       <div data-err></div><button class="btn primary" style="width:100%;justify-content:center;height:40px">Se connecter</button></form>
@@ -239,7 +246,7 @@
       <div class="strip info" style="margin-top:16px">Démonstration COSIAS : ce portail n’est pas un site officiel de l’État du Sénégal. Données fictives établies à partir des hypothèses du dossier COSIAS.</div></div></section></div>`;
   };
   App.views.loginAfter = (root, space) => {
-    space = SPACES[space] ? space : 'ministere';
+    space = ALLOWED.includes(space) ? space : ALLOWED[0];
     root.querySelectorAll('[data-sp]').forEach((b) => b.onclick = () => App.go('#/login/' + b.dataset.sp));
     root.querySelectorAll('[data-fill]').forEach((r) => r.onclick = () => { const a = D.ACCOUNTS.find((x) => x.login === r.dataset.fill); const f = root.querySelector('[data-login]'); f.u.value = a.login; f.p.value = a.pwd; });
     root.querySelector('[data-login]').onsubmit = (e) => {
@@ -271,7 +278,7 @@
       App.db.demandes.unshift({ id, nom: f.nom.value, type: f.type.value, region: f.region.value, commune: f.commune.value, culture: f.culture.value, sup, membres: +f.membres.value || 1, tel: f.tel.value, date: D.DEMO_DATE, statut: 'Soumise', pieces: ['Pièce d’identité / NINEA', 'Attestation d’exploitation', 'Plan de parcelle'], avisSddr: null, motif: null, quotaPropose: Math.round(sup * 4 / 10) * 10 + 20 });
       App.db.notifications.ministere.unshift({ t: 'Nouvelle demande d’agrément ' + id + ' – ' + f.nom.value, d: F.d(D.DEMO_DATE) });
       App.log('Demande d’agrément déposée', id); App.save();
-      root.querySelector('main').innerHTML = `<div class="card" style="margin-top:32px;text-align:center;padding:40px"><div style="color:var(--pos)">${App.icon('check', 48)}</div><h1>Demande enregistrée</h1><p class="sub">Référence <b>${id}</b>. Elle est transmise au MASAE (SDDR / DMER) pour instruction. Vous serez notifié par SMS.</p><p class="small muted">En démonstration : connectez-vous à l’espace Ministère pour l’instruire.</p><div class="actions" style="justify-content:center"><a class="btn primary" href="#/login/ministere">Aller à l’espace Ministère</a><a class="btn" href="#/login/agriculteur">Retour</a></div></div>`;
+      root.querySelector('main').innerHTML = `<div class="card" style="margin-top:32px;text-align:center;padding:40px"><div style="color:var(--pos)">${App.icon('check', 48)}</div><h1>Demande enregistrée</h1><p class="sub">Référence <b>${id}</b>. Elle est transmise au MASAE (SDDR / DMER) pour instruction. Vous serez notifié par SMS.</p><p class="small muted">En démonstration : la demande est instruite par le Ministère depuis la plateforme back-office.</p><div class="actions" style="justify-content:center"><a class="btn primary" href="${MODE === 'usagers' ? '#/accueil' : '#/login/ministere'}">${MODE === 'usagers' ? 'Retour à l’accueil' : 'Aller à l’espace Ministère'}</a><a class="btn" href="#/login/agriculteur">Se connecter</a></div></div>`;
     };
   };
 
