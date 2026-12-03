@@ -164,3 +164,22 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .seg{display:inline-flex;background:#eff1f2;border-radius:8px;padding:2px}
 .seg button{border:0;background:transparent;padding:6px 12px;border-radius:6px;cursor:pointer;font-weight:600;color:var(--text2)}
 .seg button.on{background:#fff;color:var(--brand-d);box-shadow:var(--shadow)}
+/* Habillage institutionnel (couleurs nationales, sans emblème officiel) */
+:root{--sn-green:#00853f;--sn-yellow:#fdef42;--sn-red:#e31b23;--sn-deep:#0b3d24}
+.tricolor{height:4px;background:linear-gradient(90deg,var(--sn-green) 0 33.33%,var(--sn-yellow) 33.33% 66.66%,var(--sn-red) 66.66% 100%)}
+.demo-banner{background:var(--sn-deep)}
+.space-ministere .shell{background:var(--sn-deep);box-shadow:none}
+.space-ministere .shell .title,.space-ministere .shell .space{color:#fff}
+.space-ministere .shell .space{border-color:rgba(255,255,255,.3)}
+.space-ministere .shell .icon-btn{color:#e6efe9}.space-ministere .shell .icon-btn:hover{background:rgba(255,255,255,.12)}
+.space-ministere .shell-search{background:rgba(255,255,255,.14)}.space-ministere .shell-search input{color:#fff}.space-ministere .shell-search input::placeholder{color:#cfe0d6}.space-ministere .shell-search svg{color:#cfe0d6}
+.space-ministere .logo-mark{background:#fff;color:var(--sn-green)}
+.space-ministere{--brand:#00853f;--brand-d:#006b33;--brand-l:#e8f5ee}
+.space-ministere .lp-hero h1,.space-ministere .page-head h1,.space-ministere .obj-head h1{font-family:"Source Serif 4",Georgia,serif;font-weight:600;letter-spacing:-.2px}
+.space-ministere .section-title{border-left:4px solid var(--sn-green);padding-left:10px}
+.space-ministere .tile{border-top:3px solid var(--sn-green)}
+.logo-mark{background:linear-gradient(135deg,var(--sn-green),#0070f2)}
+.login-art{background:linear-gradient(165deg,#062b19 0%,var(--sn-deep) 40%,#00853f 100%)}
+.login-art:after{content:"";position:absolute;left:0;right:0;bottom:0;height:6px;background:linear-gradient(90deg,var(--sn-green) 0 33.33%,var(--sn-yellow) 33.33% 66.66%,var(--sn-red) 66.66% 100%)}
+.login-art .star{position:absolute;right:-60px;top:40px;width:320px;height:320px;opacity:.07}
+.site-foot{border-top:1px solid var(--line);margin-top:32px;padding:16px 32px;font-size:12px;color:var(--text2);display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:1440px;margin-left:auto;margin-right:auto}

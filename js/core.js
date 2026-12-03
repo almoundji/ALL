@@ -145,7 +145,7 @@
 
   // ---------- routage ----------
   const SPACES = {
-    ministere: { label: 'Ministère de l’Agriculture (MASAE)', short: 'Espace Ministère', color: '#0a6b3d', icon: 'building' },
+    ministere: { label: 'Espace Ministère de l’Agriculture (MASAE)', short: 'Espace Ministère', color: '#00853f', icon: 'building' },
     cosias: { label: 'COSIAS – Administration', short: 'Espace COSIAS', color: '#0070f2', icon: 'tractor' },
     agriculteur: { label: 'Espace Agriculteurs agréés', short: 'Espace Agriculteur', color: '#b35c00', icon: 'leaf' },
   };
@@ -156,7 +156,7 @@
   App.render = () => {
     const root = document.getElementById('app'); const parts = App.parse();
     document.querySelectorAll('.popover,.dlg-back').forEach((p) => p.remove());
-    if (parts[0] === 'login' || !parts.length) { root.innerHTML = App.views.login(parts[1]); App.views.loginAfter(root, parts[1]); return; }
+    if (parts[0] === 'login' || !parts.length) { document.body.className = ''; root.innerHTML = App.views.login(parts[1]); App.views.loginAfter(root, parts[1]); return; }
     if (parts[0] === 'inscription') { root.innerHTML = App.views.inscription(); App.views.inscriptionAfter(root); return; }
     const space = parts[0];
     if (!SPACES[space]) { App.go('#/login'); return; }
@@ -166,7 +166,8 @@
     let out;
     try { out = view(parts.slice(1)); } catch (e) { console.error(e); out = { html: `<div class="page"><div class="strip err">Erreur d’affichage : ${esc(e.message)}</div></div>` }; }
     if (typeof out === 'string') out = { html: out };
-    root.innerHTML = App.shell(space) + `<main class="page">${out.html}</main>`;
+    document.body.className = 'space-' + space;
+    root.innerHTML = App.shell(space) + `<main class="page">${out.html}</main><footer class="site-foot"><span>Plateforme COSIAS – démonstration réalisée pour le projet PPP de mécanisation agricole. Ce site n’est pas un site officiel de l’État du Sénégal.</span><span>Données fictives · v1.0</span></footer>`;
     App.bindShell(root, space);
     root.querySelectorAll('[data-go]').forEach((el) => { el.onclick = () => App.go(el.dataset.go); el.onkeydown = (e) => { if (e.key === 'Enter') App.go(el.dataset.go); }; });
     root.querySelectorAll('[data-act="reset"]').forEach((b) => b.onclick = () => App.dialog({ title: 'Réinitialiser la démonstration', body: 'Toutes les actions effectuées pendant la démonstration (validations, réservations, paiements…) seront effacées sur ce navigateur.', ok: 'Réinitialiser', onOk: App.reset }));
@@ -222,7 +223,7 @@
   App.views.login = (space) => {
     space = SPACES[space] ? space : 'ministere';
     const m = D.MODEL;
-    return `<div class="login-wrap"><section class="login-art">
+    return `<div class="login-wrap"><section class="login-art"><svg class="star" viewBox="0 0 100 100"><polygon points="50,5 61,38 96,38 68,58 79,92 50,72 21,92 32,58 4,38 39,38" fill="#fff"/></svg>
       <div><div style="display:flex;gap:12px;align-items:center"><div class="logo-mark" style="width:44px;height:44px;font-size:16px;background:rgba(255,255,255,.18)">CS</div><b style="font-size:18px">COSIAS · Sunu Allô Tracteur</b></div>
       <h1 style="margin-top:48px">Plateforme de gestion du PPP de mécanisation agricole</h1>
       <p>Un portail unique pour l’autorité contractante (MASAE), l’opérateur COSIAS et les agriculteurs agréés : agréments, heures subventionnées, réservations de tracteurs, suivi de flotte, attestations de service fait et paiement du forfait.</p></div>
@@ -234,7 +235,7 @@
       <div data-err></div><button class="btn primary" style="width:100%;justify-content:center;height:40px">Se connecter</button></form>
       ${space === 'agriculteur' ? `<p class="small" style="margin-top:12px">Pas encore agréé ? <a href="#/inscription">Déposer une demande d’agrément</a></p>` : ''}
       <div class="demo-accts"><b>Comptes de démonstration</b> (cliquer pour remplir) :${D.ACCOUNTS.filter((a) => a.space === space).map((a) => `<div class="acc" data-fill="${a.login}"><span>${esc(a.login)}</span><span>${esc(a.role)}</span></div>`).join('')}</div>
-      <div class="strip info" style="margin-top:16px">Environnement de démonstration. Données fictives établies à partir des hypothèses du dossier COSIAS.</div></div></section></div>`;
+      <div class="strip info" style="margin-top:16px">Démonstration COSIAS : ce portail n’est pas un site officiel de l’État du Sénégal. Données fictives établies à partir des hypothèses du dossier COSIAS.</div></div></section></div>`;
   };
   App.views.loginAfter = (root, space) => {
     space = SPACES[space] ? space : 'ministere';

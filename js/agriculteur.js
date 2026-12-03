@@ -36,7 +36,7 @@
     const f = me();
     const qr = Array.from({ length: 49 }, (_, i) => ((f.id.charCodeAt(i % f.id.length) * (i + 3)) % 3 === 0 ? 1 : 0));
     return App.head(crumb('Mon agrément'), 'Mon agrément', 'Présentez cette carte au conducteur lors de chaque intervention') +
-      `<div class="grid g2"><div class="agr-card"><small>République du Sénégal · MASAE · Programme de mécanisation</small><h2 style="margin:10px 0 2px;font-size:22px">${esc(f.nom)}</h2><div>${esc(f.type)} · ${esc(f.commune)}, ${esc(f.region)}</div>
+      `<div class="grid g2"><div class="agr-card"><small>Carte d’agriculteur agréé · PPP de mécanisation · démonstration COSIAS</small><h2 style="margin:10px 0 2px;font-size:22px">${esc(f.nom)}</h2><div>${esc(f.type)} · ${esc(f.commune)}, ${esc(f.region)}</div>
         <div style="margin-top:28px;display:flex;gap:28px"><div><small>N° d’agrément</small><div style="font-size:18px;font-weight:700">${f.id}</div></div><div><small>Valable</small><div style="font-weight:700">Campagne 2027</div></div><div><small>Statut</small><div style="font-weight:700">${esc(f.statut)}</div></div></div>
         <svg class="qr" viewBox="0 0 7 7">${qr.map((v, i) => v ? `<rect x="${i % 7}" y="${Math.floor(i / 7)}" width="1" height="1" fill="#0a3d27"/>` : '').join('')}</svg></div>
       <div class="card">${App.fields([['Téléphone', esc(f.tel)], ['Superficie déclarée', F.n(f.sup) + ' ha'], ['Culture principale', esc(f.culture)], ['Membres', F.n(f.membres)], ['Date d’agrément', F.d(f.dateAgr)], ['Quota de la campagne', F.n(f.quota) + ' h']])}</div></div>`;
