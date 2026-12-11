@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Facture électronique nationale</title>
-<meta name="claude:search" content="Prototype interactif, non officiel, d'une plateforme nationale de facture électronique pour le Sénégal, reliée à SENTAX. Deux comptes de démonstration : un compte entreprise qui émet ses factures, les voit validées automatiquement, accepte ou conteste les factures reçues et obtient sa déclaration de TVA pré-remplie ; un compte DGID avec le tableau de bord, les alertes de l'IA et la recherche d'un contribuable qui compare TVA facturée et TVA déclarée. Explique le partage des rôles avec SENTAX.">
+<meta name="claude:search" content="Prototype interactif, non officiel, d'une plateforme nationale de facture électronique pour le Sénégal, reliée à SENTAX. Deux comptes de démonstration : un compte entreprise qui émet ses factures, les voit validées automatiquement, accepte ou conteste les factures reçues dépose sa déclaration pré-remplie, paie ou demande le remboursement de son crédit de TVA ; un compte DGID avec le tableau de bord, les alertes de l'IA et les demandes de remboursement à décider, la recherche d'un contribuable qui compare TVA facturée et TVA déclarée. Explique le partage des rôles avec SENTAX.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -120,6 +120,8 @@ ol.ph{padding-left:20px;margin:0}ol.ph li{margin-bottom:6px}
 .flow b{display:block;font-size:17px;margin-bottom:6px}
 .who2{border-collapse:collapse;width:100%;font-size:15px}.who2 th,.who2 td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule)}.who2 th{font-size:13px;color:var(--mut)}
 .ok-list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:4px;font-size:14px}.ok-list li::before{content:"✓ ";color:var(--grn);font-weight:800}
+.dact{display:grid;gap:8px;justify-items:start;max-width:30em}
+.tl{list-style:none;margin:6px 0 0;padding:0;display:grid;gap:4px;font-size:14px}.tl li{padding-left:22px;position:relative;color:var(--mut)}.tl li::before{content:"";position:absolute;left:2px;top:5px;width:10px;height:10px;border-radius:50%;border:2px solid var(--rule)}.tl li.done{color:var(--ink)}.tl li.done::before{background:var(--grn);border-color:var(--grn)}.tl li.warn{color:var(--ink)}.tl li.warn::before{background:var(--amb);border-color:var(--amb)}
 .racts{display:flex;gap:6px;flex-wrap:wrap}.racts button{min-height:34px;font-size:13px;padding:0 10px}
 @media(min-width:861px){#out{position:sticky;top:16px}}
 @media(max-width:860px){.two,.dgrid{grid-template-columns:minmax(0,1fr)}.three{grid-template-columns:minmax(0,1fr)}}
@@ -197,6 +199,11 @@ ol.ph{padding-left:20px;margin:0}ol.ph li{margin-bottom:6px}
 <div><h3>Alertes à traiter</h3><ul class="alerts" id="alerts"></ul></div>
 </div>
 </div></section>
+<section class="band" style="padding-bottom:0"><div class="in">
+<h3>Demandes de remboursement de crédit de TVA</h3>
+<p class="note">Chaque demande est vérifiée automatiquement : toutes les factures d'achat doivent être certifiées, et chaque fournisseur doit avoir déclaré la TVA qu'il a facturée. L'agent décide.</p>
+<div class="scroll"><table class="stack"><thead><tr><th>Entreprise</th><th class="n">Montant</th><th>Contrôle automatique</th><th>Déposée</th><th>Décision</th></tr></thead><tbody id="refq"></tbody></table></div>
+</div></section>
 <section class="band"><div class="in two">
 <div><h3>Rechercher un contribuable</h3><label for="q">Nom ou NINEA</label><input id="q" list="dir" placeholder="Par exemple : Sahel Services"><div id="card"></div></div>
 <div><h3>Dernières factures reçues par la plateforme</h3><div class="scroll"><table class="stack"><thead><tr><th>N° fiscal</th><th>Vendeur</th><th>Client</th><th class="n">TTC</th><th>Statut</th></tr></thead><tbody id="last"></tbody></table></div></div>
@@ -207,22 +214,22 @@ ol.ph{padding-left:20px;margin:0}ol.ph li{margin-bottom:6px}
 <datalist id="dir"></datalist>
 
 <section class="band" id="sentax"><div class="in">
-<h2>Comment la plateforme travaille avec SENTAX</h2>
-<p class="lede">La plateforme ne remplace pas SENTAX. Elle s'occupe des factures. SENTAX reste l'outil de déclaration et de paiement. Les deux échangent des données, l'entreprise ne saisit rien deux fois.</p>
+<h2>Tout se fait dans la plateforme, SENTAX est alimenté en arrière-plan</h2>
+<p class="lede">L'entreprise n'a qu'un seul outil. Elle y émet ses factures, y dépose sa déclaration, y paie et y demande ses remboursements. La plateforme transmet chaque opération à SENTAX, qui reste le registre officiel des déclarations et des paiements.</p>
 <ol class="flow">
-<li><b>1. Même identité</b>L'entreprise utilise ses identifiants SENTAX pour entrer sur la plateforme. Le NINEA est vérifié dans le même répertoire.</li>
-<li><b>2. Factures validées</b>Chaque facture est contrôlée et certifiée automatiquement par la plateforme, puis envoyée au client.</li>
-<li><b>3. Déclaration pré-remplie</b>La plateforme envoie à SENTAX la TVA collectée et la TVA déductible du mois. L'entreprise vérifie et valide dans SENTAX.</li>
-<li><b>4. Paiement et contrôle</b>Le paiement se fait dans SENTAX. La DGID compare la TVA facturée et la TVA déclarée, et reçoit une alerte en cas d'écart.</li>
+<li><b>1. Factures validées</b>Chaque facture est contrôlée et certifiée automatiquement, puis envoyée au client.</li>
+<li><b>2. Déclaration pré-remplie</b>La TVA du mois est calculée à partir des factures. L'entreprise vérifie et dépose en un clic. La déclaration part dans SENTAX.</li>
+<li><b>3. Paiement ou remboursement</b>L'entreprise paie sa TVA, ou demande le remboursement de son crédit. Les contrôles se font automatiquement sur les factures d'achat.</li>
+<li><b>4. Contrôle par la DGID</b>Les agents voient les alertes, les écarts et les demandes de remboursement dans le compte DGID, et décident.</li>
 </ol>
-<div class="scroll"><table class="who2"><thead><tr><th>Tâche</th><th>Plateforme de facture</th><th>SENTAX</th></tr></thead><tbody>
-<tr><td>Émettre, valider et transmettre les factures</td><td>Oui</td><td>Non</td></tr>
-<tr><td>Calculer la TVA du mois à partir des factures</td><td>Oui</td><td>Reçoit le résultat</td></tr>
-<tr><td>Déposer la déclaration de TVA</td><td>Non</td><td>Oui</td></tr>
-<tr><td>Payer l'impôt</td><td>Non</td><td>Oui</td></tr>
-<tr><td>Détecter les écarts et les fraudes</td><td>Analyse chaque facture</td><td>Fournit les montants déclarés</td></tr>
+<div class="scroll"><table class="who2"><thead><tr><th>Tâche</th><th>Ce que fait l'entreprise dans la plateforme</th><th>Ce que fait SENTAX en arrière-plan</th></tr></thead><tbody>
+<tr><td>Factures</td><td>Émet, reçoit, accepte ou conteste</td><td>Rien</td></tr>
+<tr><td>Déclaration de TVA</td><td>Vérifie le pré-remplissage et dépose</td><td>Enregistre la déclaration</td></tr>
+<tr><td>Paiement</td><td>Paie la TVA due</td><td>Enregistre le paiement</td></tr>
+<tr><td>Crédit de TVA</td><td>Demande le remboursement et suit le dossier</td><td>Enregistre le crédit et le remboursement</td></tr>
+<tr><td>Contrôle</td><td>Rien</td><td>Fournit l'historique des déclarations</td></tr>
 </tbody></table></div>
-<p class="note" style="margin-top:14px">Ceci est une proposition. Le raccordement suppose que la DGID ouvre une interface technique sur SENTAX. Aucune interface publique de ce type n'a été annoncée à ce jour.</p>
+<p class="note" style="margin-top:14px">Ceci est une proposition. Le fonctionnement en arrière-plan suppose que la DGID ouvre une interface technique sur SENTAX. Aucune interface publique de ce type n'a été annoncée à ce jour.</p>
 </div></section>
 
 <section class="band"><div class="in">
@@ -245,7 +252,7 @@ const F=n=>Math.round(n).toLocaleString('fr-FR').replace(/ | /g,' ')+' FCFA';
 const M=n=>(n/1e6).toLocaleString('fr-FR',{maximumFractionDigits:1});
 const SELLERS=[
  {name:'Bâtiments Ndiaye SARL',nin:'005123456 2V2',item:['Travaux de dallage, lot B',1,4200000],item2:['Location de bétonnière, jours',6,85000],base:{n:38,coll:41.2e6,ded:18.6e6}},
- {name:'Teranga Distribution SA',nin:'004987321 1A2',item:['Riz parfumé, sacs de 50 kg',120,24500],item2:['Livraison',1,150000],base:{n:112,coll:63.5e6,ded:51e6}},
+ {name:'Teranga Distribution SA',nin:'004987321 1A2',item:['Riz parfumé, sacs de 50 kg',120,24500],item2:['Livraison',1,150000],base:{n:112,coll:38.2e6,ded:51e6}},
  {name:'Sahel Services Informatiques',nin:'006345789 2C1',item:['Maintenance du parc informatique, mois',1,1800000],item2:['Licences logicielles',12,45000],base:{n:27,coll:12.4e6,ded:3.1e6}}];
 const OTHERS=[['Ciments du Littoral SA','004112233 2G3'],['Hôtel Océan Dakar','005667788 1B2'],['Clinique des Almadies','006001122 2V2'],['Transports Diop Frères','004556677 1A1'],['Groupe Scolaire Les Baobabs','005998877 2C2']];
 const DIR=[...SELLERS.map(x=>[x.name,x.nin]),...OTHERS];
@@ -275,7 +282,12 @@ for(let i=0;i<46;i++){
 }
 db.sort((a,b)=>a.h-b.h);
 const auto={};SELLERS.forEach(x=>auto[x.nin]=true);
-const sent={};
+const sent={},paid={};
+let rid=0;const refunds=[
+ {id:++rid,nin:'004112233 2G3',name:'Ciments du Littoral SA',amt:48.6e6,ok:true,chk:'214 factures d\'achat certifiées, TVA déclarée par tous les fournisseurs. Exportateur.',when:'il y a 6 jours',st:'pending'},
+ {id:++rid,nin:'006001122 2V2',name:'Clinique des Almadies',amt:3.9e6,ok:false,chk:'2 fournisseurs n\'ont pas déclaré 1,2 million de FCFA de TVA facturée.',when:'il y a 2 jours',st:'pending'}];
+const refOf=nin=>refunds.find(r=>r.nin===nin&&r.st!=='closed');
+const code=(p,x)=>p+'-'+String(now.getFullYear()).slice(2)+String(now.getMonth()+1).padStart(2,'0')+'-'+fnv(x+Date.now()).slice(0,6).toUpperCase();
 let aid=0;const alerts=[];
 const addAlert=(hi,t,d,who)=>alerts.unshift({id:++aid,hi,t,d,who,st:'open'});
 addAlert(false,'TVA facturée supérieure à la TVA déclarée','Sahel Services Informatiques : écart de 3,2 millions de FCFA entre la TVA de ses factures et la TVA déclarée dans SENTAX le mois dernier.','006345789 2C1');
@@ -328,9 +340,16 @@ const renderEnt=()=>{
  $('menin').textContent='NINEA '+me.nin;
  $('seller').value=me.name;
  $('ekpis').innerHTML=[['Factures émises en '+month.split(' ')[0],me.base.n+out.length,out.length+' aujourd\'hui'],['TVA collectée',M(coll)+' M','en FCFA, ce mois'],['TVA déductible',M(ded)+' M',pend?pend+' facture'+(pend>1?'s':'')+' reçue'+(pend>1?'s':'')+' à valider':'factures reçues acceptées'],[due>=0?'TVA à payer':'Crédit de TVA',M(Math.abs(due))+' M','calculée automatiquement']].map(x=>'<div class="kpi"><span>'+esc(x[0])+'</span><strong>'+esc(x[1])+'</strong><small>'+esc(x[2])+'</small></div>').join('');
- const ref=sent[me.nin];
- $('decl').innerHTML='<div><h3>Déclaration de TVA de '+esc(month)+', pré-remplie pour SENTAX</h3><p class="note">Calculée à partir des factures certifiées. Vous vérifiez, puis vous validez. Le paiement se fait dans SENTAX.</p><dl class="kv"><dt>TVA collectée</dt><dd>'+F(coll)+'</dd><dt>TVA déductible</dt><dd>'+F(ded)+'</dd><dt>'+(due>=0?'TVA à payer':'Crédit de TVA')+'</dt><dd>'+F(Math.abs(due))+'</dd></dl></div>'+(ref?'<p class="note" role="status"><b>Transmise à SENTAX, réf. '+esc(ref)+'.</b> Démonstration : aucune donnée n\'est envoyée.</p>':'<button type="button" id="send">Valider et transmettre à SENTAX</button>');
- if(!ref)$('send').onclick=()=>{sent[me.nin]='SX-'+String(now.getFullYear()).slice(2)+String(now.getMonth()+1).padStart(2,'0')+'-'+fnv(me.nin+Date.now()).slice(0,6).toUpperCase();renderEnt()};
+ const ref=sent[me.nin],R=refOf(me.nin),lab=due>=0?'TVA à payer':'Crédit de TVA';
+ let act;
+ if(!ref)act='<button type="button" id="send">Déposer la déclaration</button>';
+ else if(due>=0)act=paid[me.nin]?'<p class="note" role="status"><b>Déclaration déposée, réf. '+esc(ref)+'. Paiement de '+F(due)+' enregistré, réf. '+esc(paid[me.nin])+'.</b> SENTAX a reçu les deux en arrière-plan. Démonstration : aucun paiement réel.</p>':'<p class="note"><b>Déclaration déposée, réf. '+esc(ref)+'.</b> Transmise à SENTAX en arrière-plan.</p><button type="button" id="pay">Payer '+F(due)+'</button>';
+ else if(!R)act='<p class="note"><b>Déclaration déposée, réf. '+esc(ref)+'.</b> Vous avez un crédit de TVA de '+F(-due)+'.</p><button type="button" id="refund">Demander le remboursement</button>';
+ else act='<div class="rf"><p class="note"><b>Remboursement de '+F(R.amt)+', dossier '+esc(R.code)+'</b></p><ol class="tl">'+[['Demande déposée',1],['Contrôle automatique conforme',1],[R.st==='pieces'?'Pièces demandées par la DGID':R.st==='approved'?'Approuvée par la DGID':'Décision de la DGID',R.st==='approved'?1:R.st==='pieces'?2:0],['Certificat de détaxe émis'+(R.cert?', '+R.cert:''),R.st==='approved'?1:0],['Virement sur votre compte, sous 15 jours',0]].map(x=>'<li class="'+(x[1]===1?'done':x[1]===2?'warn':'')+'">'+esc(x[0])+'</li>').join('')+'</ol></div>';
+ $('decl').innerHTML='<div><h3>Déclaration de TVA de '+esc(month)+', pré-remplie</h3><p class="note">Calculée à partir des factures certifiées. Vous vérifiez, puis vous déposez ici. La plateforme la transmet à SENTAX.</p><dl class="kv"><dt>TVA collectée</dt><dd>'+F(coll)+'</dd><dt>TVA déductible</dt><dd>'+F(ded)+'</dd><dt>'+lab+'</dt><dd>'+F(Math.abs(due))+'</dd></dl></div><div class="dact">'+act+'</div>';
+ if($('send'))$('send').onclick=()=>{sent[me.nin]=code('DT',me.nin);renderEnt()};
+ if($('pay'))$('pay').onclick=()=>{paid[me.nin]=code('PA',me.nin);renderEnt()};
+ if($('refund'))$('refund').onclick=()=>{refunds.unshift({id:++rid,nin:me.nin,name:me.name,amt:-due,ok:true,code:code('RB',me.nin),chk:'Toutes les factures d\'achat du mois sont certifiées, TVA déclarée par tous les fournisseurs. Déclarations à jour.',when:'à l\'instant',st:'pending'});renderEnt();renderDgid()};
  const list=(dir==='out'?db.filter(x=>x.sn===me.nin):inn).slice().reverse();
  $('cph').textContent=dir==='out'?'Client':'Vendeur';
  $('autoacc').parentNode.hidden=dir==='out';$('autoacc').checked=auto[me.nin];
@@ -348,7 +367,7 @@ $('me').addEventListener('change',()=>{me=SELLERS[+$('me').value];[0,1,2,3].forE
 const stD=x=>x.st==='ko'?pill('p-ko','Rejetée'):x.st==='w'?pill('p-w','Certifiée, à contrôler'):pill('p-ok','Certifiée');
 const renderDgid=()=>{const ok=db.filter(x=>x.st!=='ko'),tva=ok.reduce((a,x)=>a+x.tva,0),ko=db.length-ok.length,open=alerts.filter(a=>a.st==='open').length;
  $('finding').textContent='Aujourd\'hui, '+M(tva)+' millions de FCFA de TVA facturée sur '+ok.length+' factures certifiées';
- const k=[['Factures certifiées',ok.length,'toutes validées automatiquement'],['TVA facturée',M(tva)+' M','en FCFA, depuis 8 h'],['Taux de rejet',(100*ko/db.length).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %',ko+(ko>1?' factures rejetées':' facture rejetée')],['Alertes ouvertes',open,'détectées par l\'IA']];
+ const k=[['Factures certifiées',ok.length,'toutes validées automatiquement'],['TVA facturée',M(tva)+' M','en FCFA, depuis 8 h'],['Taux de rejet',(100*ko/db.length).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %',ko+(ko>1?' factures rejetées':' facture rejetée')],['Alertes ouvertes',open,'détectées par l\'IA'],['Remboursements à décider',refunds.filter(r=>r.st==='pending').length,F(refunds.filter(r=>r.st==='pending').reduce((a,r)=>a+r.amt,0))]];
  $('kpis').innerHTML=k.map(x=>'<div class="kpi"><span>'+x[0]+'</span><strong>'+esc(x[1])+'</strong><small>'+x[2]+'</small></div>').join('');
  const by=HOURS.map(h=>ok.filter(x=>x.h===h).reduce((a,x)=>a+x.tva,0)),mx=Math.max(...by,1);
  $('bars').innerHTML=by.map((v,i)=>'<div class="'+(HOURS[i]===curH?'now':'')+'" style="height:'+(100*v/mx)+'%"><span>'+(v?M(v):'')+'</span></div>').join('');
@@ -356,7 +375,10 @@ const renderDgid=()=>{const ok=db.filter(x=>x.st!=='ko'),tva=ok.reduce((a,x)=>a+
  const lab={ctrl:'Contrôle ouvert',clos:'Classée sans suite'};
  $('alerts').innerHTML=alerts.map(a=>'<li class="'+(a.hi?'hi ':'')+(a.st!=='open'?'done':'')+'"><b>'+esc(a.t)+'</b>'+esc(a.d)+'<div class="act">'+(a.st==='open'?'<button type="button" data-al="ctrl" data-id="'+a.id+'">Ouvrir un contrôle</button><button type="button" data-al="clos" data-id="'+a.id+'">Classer sans suite</button>':pill(a.st==='ctrl'?'p-w':'p-ok',lab[a.st]))+'<button type="button" data-see="'+esc(a.who)+'">Voir le contribuable</button></div></li>').join('');
  $('last').innerHTML=db.slice(-8).reverse().map(x=>'<tr><td class="nw">'+esc(x.no||'Aucun')+'</td><td>'+esc(x.s)+'</td><td>'+esc(x.c)+'</td><td class="n">'+F(x.ttc)+'</td><td>'+stD(x)+'</td></tr>').join('');
+ const rl={pending:'',approved:'Approuvée',pieces:'Pièces demandées'};
+ $('refq').innerHTML=refunds.map(r=>'<tr><td>'+esc(r.name)+'</td><td class="n">'+F(r.amt)+'</td><td>'+pill(r.ok?'p-ok':'p-w',r.ok?'Conforme':'À vérifier')+' <span class="note">'+esc(r.chk)+'</span></td><td class="nw">'+esc(r.when)+'</td><td>'+(r.st==='pending'?'<span class="racts"><button type="button" data-rf="approved" data-id="'+r.id+'">Approuver</button><button type="button" data-rf="pieces" data-id="'+r.id+'">Demander des pièces</button></span>':pill(r.st==='approved'?'p-ok':'p-w',rl[r.st])+(r.cert?' <span class="note">Certificat '+esc(r.cert)+'</span>':''))+'</td></tr>').join('');
  if($('q').value.trim())card()};
+$('refq').addEventListener('click',e=>{const b=e.target.closest('[data-rf]');if(!b)return;const r=refunds.find(r=>r.id===+b.dataset.id);if(!r)return;r.st=b.dataset.rf;if(r.st==='approved')r.cert=code('CD',r.nin);renderDgid();renderEnt()});
 $('alerts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.see){const d=DIR.find(d=>d[1]===b.dataset.see);$('q').value=d?d[0]:b.dataset.see;card();$('q').scrollIntoView({behavior:still?'auto':'smooth',block:'start'});return}const a=alerts.find(a=>a.id===+b.dataset.id);if(a){a.st=b.dataset.al;renderDgid()}});
 const card=()=>{const q=$('q').value.trim().toLowerCase();if(!q){$('card').innerHTML='';return}
  const m=DIR.filter(d=>d[0].toLowerCase()===q||nk(d[1])===nk(q));const hits=m.length?m:DIR.filter(d=>d[0].toLowerCase().includes(q)||nk(d[1]).includes(nk(q)));
