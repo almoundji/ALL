@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Facture électronique nationale</title>
+<meta name="claude:search" content="Prototype interactif d'une plateforme nationale de facture électronique reliée à un outil de déclaration fiscale. On remplit une facture, la plateforme vérifie les identifiants, la TVA et les doublons, puis la certifie avec un numéro fiscal et un QR code, ou la rejette. Un tableau de bord de l'administration fiscale montre la TVA collectée et les alertes en direct. Ressemble à un plan de métro suivi d'un simulateur et d'un tableau de bord.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a demo shown to a finance ministry, precise and calm
+   IDEA a metro diagram: the invoice travels one line, company to platform to client, a branch feeds the tax office
+   PICTURE the live route, a token runs station to station while checks light up, then the certified invoice
+   COLOUR white ground, blue line for the invoice, amber branch for tax data, red for rejections, black ink
+   TYPE Figtree 800 for titles and figures, Figtree 400/600 for text
+   LAYOUT title band, full-width route, form beside result, dashboard band, proposal in three columns; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mut:light-dark(#566070,#9aa3b2);--rule:light-dark(#e2e5ea,#272c35);--pan:light-dark(#f5f6f8,#161a21);--blue:light-dark(#0a5cff,#4d8bff);--amb:#ffb400;--red:light-dark(#e6261f,#ff5a52);--grn:light-dark(#00a05a,#2fd08a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.in{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(32px,5vw,50px)}
+h2{font-size:clamp(24px,3vw,34px);margin-bottom:18px}
+h3{font-size:18px;margin-bottom:8px}
+p{margin:0 0 12px;max-width:68ch}
+.lede{font-size:18px;margin-top:14px}
+.note{font-size:13px;color:var(--mut)}
+.top{border-bottom:6px solid var(--blue)}
+.fig{position:relative;min-height:230px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+svg text{font-family:Figtree,sans-serif;paint-order:stroke;stroke:var(--bg);stroke-width:4px}
+.steps{list-style:none;padding:0;margin:8px 0 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:8px}
+.steps li{padding:10px 12px;border:1px solid var(--rule);border-radius:8px;font-size:14px;color:var(--mut);display:flex;gap:10px;align-items:center}
+.steps li b{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid var(--rule);display:grid;place-items:center;font-size:12px}
+.steps li.ok{color:var(--ink);border-color:var(--grn)}.steps li.ok b{background:var(--grn);border-color:var(--grn);color:#fff}
+.steps li.ko{color:var(--ink);border-color:var(--red)}.steps li.ko b{background:var(--red);border-color:var(--red);color:#fff}
+.steps li.warn{color:var(--ink);border-color:var(--amb)}.steps li.warn b{background:var(--amb);border-color:var(--amb);color:#111}
+.two{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:start}
+.pan{background:var(--pan);border:1px solid var(--rule);border-radius:12px;padding:20px}
+label{display:block;font-size:14px;font-weight:600;margin:12px 0 4px}
+input,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--rule);border-radius:8px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus,select:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--blue) 45%,transparent);outline-offset:1px}
+.row{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,.7fr) minmax(0,1.1fr) 44px;gap:8px;margin-bottom:8px}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+button{font:inherit;font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--rule);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--ink)}
+.go{background:var(--blue);border-color:var(--blue);color:#fff;width:100%;margin-top:16px;font-size:17px}
+.go:hover{filter:brightness(1.08);border-color:var(--blue)}
+.go:disabled{opacity:.6;cursor:wait}
+.x{padding:0;font-size:20px;line-height:1}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
+.chips button{font-size:14px;min-height:38px}
+.tot{display:grid;grid-template-columns:1fr auto;gap:2px 16px;margin-top:14px;font-variant-numeric:tabular-nums}
+.tot .big{font-weight:800;font-size:20px}
+.nw{white-space:nowrap}
+.cert{background:var(--bg);border:2px solid var(--grn);border-radius:12px;padding:20px;position:relative}
+.cert.rej{border-color:var(--red)}
+.cert.idle{border-style:dashed;border-color:var(--rule);color:var(--mut)}
+.stamp{display:inline-block;font-weight:800;font-size:13px;padding:4px 10px;border-radius:99px;color:#fff;background:var(--grn);margin-bottom:10px}
+.rej .stamp{background:var(--red)}
+.ch{display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:16px;align-items:start}
+.qr{width:132px;height:132px;background:#fff;padding:6px;border-radius:6px}
+.qr svg{width:100%;height:100%;display:block}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:14px;margin:0}
+.kv dt{color:var(--mut)}.kv dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.dash{background:var(--pan);border-top:1px solid var(--rule);border-bottom:1px solid var(--rule)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin-bottom:20px}
+.kpi{background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:14px 16px}
+.kpi span{display:block;font-size:14px;color:var(--mut)}
+.kpi strong{display:block;font-size:clamp(24px,3vw,30px);font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kpi small{font-size:13px;color:var(--mut)}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px}
+.bars{display:flex;align-items:flex-end;gap:6px;height:200px;padding-top:22px;border-bottom:1px solid var(--rule)}
+.bars div{flex:1;background:color-mix(in srgb,var(--amb) 75%,transparent);border-radius:4px 4px 0 0;position:relative;min-height:2px;transition:height .4s}
+.bars div.now{background:var(--amb)}
+.bars div span{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap;color:var(--mut)}
+.hrs{display:flex;gap:6px;font-size:12px;color:var(--mut)}.hrs span{flex:1;text-align:center}
+.alerts{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.alerts li{background:var(--bg);border:1px solid var(--rule);border-left:4px solid var(--amb);border-radius:8px;padding:10px 12px;font-size:14px}
+.alerts li.hi{border-left-color:var(--red)}
+.alerts b{display:block}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px;background:var(--bg);border-radius:10px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--rule)}
+th{font-weight:600;color:var(--mut)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.p-ok{background:color-mix(in srgb,var(--grn) 18%,transparent)}.p-ko{background:color-mix(in srgb,var(--red) 18%,transparent)}.p-w{background:color-mix(in srgb,var(--amb) 30%,transparent)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.three>div{border-top:4px solid var(--blue);padding-top:14px}
+.three>div:nth-child(2){border-color:var(--amb)}.three>div:nth-child(3){border-color:var(--grn)}
+ol.ph{padding-left:20px;margin:0}ol.ph li{margin-bottom:6px}
+.src{font-size:13px;color:var(--mut);margin-top:24px}.src a{color:inherit}
+@media(min-width:861px){#out{position:sticky;top:16px}}
+@media(max-width:860px){.two,.dgrid{grid-template-columns:minmax(0,1fr)}.three{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.fig{min-height:330px}.ch{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.row .d{grid-column:1/-1}.pair{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 10px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}}
+@media(prefers-reduced-motion:reduce){.bars div{transition:none}}
+</style>
+</head>
+<body>
+<header class="band top"><div class="in">
+<h1>Facture électronique nationale</h1>
+<p class="lede">Chaque facture est contrôlée, numérotée et certifiée en temps réel. Le client reçoit une facture infalsifiable, et la TVA facturée alimente directement SENTAX pour pré-remplir les déclarations.</p>
+<p class="note">Prototype de démonstration, non officiel. Les entreprises, les numéros d'identification et les montants sont fictifs.</p>
+</div></header>
+
+<section class="band"><div class="in">
+<div class="fig" id="route" aria-label="Trajet de la facture de l'entreprise vers la plateforme, puis vers le client et vers SENTAX"><svg id="rs" role="img"></svg></div>
+<ol class="steps" id="steps">
+<li id="s0"><b>1</b>Identité du vendeur et du client</li>
+<li id="s1"><b>2</b>Calcul de la TVA</li>
+<li id="s2"><b>3</b>Facture unique, pas de doublon</li>
+<li id="s3"><b>4</b>Analyse de risque par IA</li>
+</ol>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="in two">
+<form class="pan" id="inv" autocomplete="off">
+<h3>Émettre une facture</h3>
+<div class="chips" aria-label="Exemples"><button type="button" data-p="ok">Facture conforme</button><button type="button" data-p="ninea">Identifiant client faux</button><button type="button" data-p="dup">Doublon</button><button type="button" data-p="split">Montant suspect</button></div>
+<div class="pair">
+<div><label for="seller">Vendeur</label><select id="seller"></select></div>
+<div><label for="num">N° de facture du vendeur</label><input id="num"></div>
+</div>
+<div class="pair">
+<div><label for="cname">Client</label><input id="cname"></div>
+<div><label for="cnin">NINEA du client</label><input id="cnin" inputmode="text"></div>
+</div>
+<label>Lignes de la facture</label>
+<div id="lines"></div>
+<button type="button" id="add">Ajouter une ligne</button>
+<label for="vat">TVA</label>
+<select id="vat"><option value="18">Taux normal 18 %</option><option value="0">Exonéré</option></select>
+<div class="tot"><span>Total hors taxes</span><span class="nw" id="tht"></span><span>TVA</span><span class="nw" id="ttva"></span><span class="big">Total TTC</span><span class="big nw" id="tttc"></span></div>
+<button class="go" id="go" type="submit">Émettre la facture</button>
+</form>
+<div id="out" aria-live="polite"><div class="cert idle"><h3>La facture certifiée apparaîtra ici</h3><p>Choisissez un exemple ou remplissez la facture, puis émettez-la. La plateforme la vérifie en moins d'une seconde.</p></div></div>
+</div></section>
+
+<section class="band dash"><div class="in">
+<h2 id="finding">Tableau de bord de l'administration fiscale</h2>
+<div class="kpis" id="kpis"></div>
+<div class="dgrid">
+<div class="pan" style="background:var(--bg)"><h3>TVA facturée par heure aujourd'hui, en millions de FCFA</h3><div class="bars" id="bars"></div><div class="hrs" id="hrs"></div></div>
+<div><h3>Alertes à contrôler</h3><ul class="alerts" id="alerts"></ul></div>
+</div>
+<h3 style="margin-top:24px">Dernières factures reçues</h3>
+<div class="scroll"><table class="stack"><thead><tr><th>N° fiscal</th><th>Vendeur</th><th>Client</th><th class="n">TTC</th><th class="n">TVA</th><th>Statut</th></tr></thead><tbody id="last"></tbody></table></div>
+<p class="note" style="margin-top:10px">Données fictives générées pour la démonstration. Les factures que vous émettez s'ajoutent en direct.</p>
+</div></section>
+
+<section class="band"><div class="in">
+<h2>Ce que nous proposons à l'État</h2>
+<div class="three">
+<div><h3>Un modèle mixte</h3><p>Une plateforme publique valide chaque facture avant son envoi, comme en Côte d'Ivoire. Des prestataires privés certifiés s'y connectent, comme au Mexique. Elle se branche sur SENTAX, qui reste l'outil de déclaration et de paiement.</p></div>
+<div><h3>Un déploiement en trois phases</h3><ol class="ph"><li>Pilote avec les grandes entreprises, déjà obligées de déclarer sur SENTAX depuis septembre 2026.</li><li>Extension aux entreprises du régime du réel.</li><li>Ouverture aux PME, avec un accès simple sur téléphone, y compris par WhatsApp.</li></ol></div>
+<div><h3>Ce que l'État y gagne</h3><p>Au Rwanda, les caisses électroniques ont augmenté la TVA payée par les entreprises de 5,4 % en moyenne. En Italie, la plateforme publique traite environ 2 milliards de factures par an. Au Sénégal, chaque facture certifiée pré-remplit la déclaration de TVA dans SENTAX, et les écarts sont signalés automatiquement. Les données restent hébergées au Sénégal.</p></div>
+</div>
+<p class="note" style="margin-top:20px">Cadre légal : l'article 447 du Code général des impôts, modifié par la loi de finances 2025, prévoit déjà la transmission des factures par une plateforme électronique. Le calendrier reste à fixer par les textes d'application.</p>
+<p class="src">Sources : <a href="https://www.theigc.org/blogs/incidence-and-impact-electronic-billing-machines-vat-rwanda">International Growth Centre, Rwanda</a> · <a href="https://ec.europa.eu/digital-building-blocks/sites/display/DIGITAL/eInvoicing%2Bin%2BItaly">Commission européenne, Italie</a> · <a href="https://edicomgroup.com/fr/blog/obligation-facturation-electronique-cote-d-ivoire">Edicom, Côte d'Ivoire</a> · <a href="https://lookuptax.com/docs/einvoicing/cfdi-einvoicing-mexico">Lookuptax, Mexique</a> · <a href="https://www.dgid.sn/sentax">DGID, SENTAX</a> · <a href="https://juridoc.sn/en/paroles-experts/61/facturation-electronique-au-senegal-un-levier-de-mobilisation-recettes-fiscales-sous-tension">Juridoc, cadre sénégalais</a></p>
+</div></section>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const F=n=>Math.round(n).toLocaleString('fr-FR').replace(/ | /g,' ')+' FCFA';
+const M=n=>(n/1e6).toLocaleString('fr-FR',{maximumFractionDigits:1});
+const SELLERS=[
+ {name:'Bâtiments Ndiaye SARL',nin:'005123456 2V2',sector:'BTP'},
+ {name:'Teranga Distribution SA',nin:'004987321 1A2',sector:'Commerce de gros'},
+ {name:'Sahel Services Informatiques',nin:'006345789 2C1',sector:'Services'}];
+const CLIENTS=[['Ciments du Littoral SA','004112233 2G3'],['Hôtel Océan Dakar','005667788 1B2'],['Clinique des Almadies','006001122 2V2'],['Transports Diop Frères','004556677 1A1'],['Groupe Scolaire Les Baobabs','005998877 2C2']];
+const NINEA_RE=/^\d{9} ?[0-9][A-Z][0-9]$/;
+const THRESH=10000000;
+let seed=20261211;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
+const fnv=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,'0')};
+const now=new Date();const curH=Math.min(Math.max(now.getHours(),12),18);
+const HOURS=[8,9,10,11,12,13,14,15,16,17,18];
+let seq=4180;const db=[];const used=new Set();const alerts=[];
+const pad=n=>String(n).padStart(6,'0');
+const fiscalNo=()=>'SN-'+String(now.getFullYear()).slice(2)+'-'+pad(++seq);
+for(let i=0;i<46;i++){
+ const h=HOURS[Math.floor(rnd()*(HOURS.indexOf(curH)+1))];
+ const s=SELLERS[Math.floor(rnd()*3)],c=CLIENTS[Math.floor(rnd()*5)];
+ const ht=Math.round((300000+rnd()**2*14000000)/1000)*1000,rej=rnd()<.06;
+ const num='F-2026-0'+(300+i);used.add(s.nin+'|'+num);
+ db.push({no:rej?'':fiscalNo(),s:s.name,c:c[0],ht,tva:ht*.18,ttc:ht*1.18,h,st:rej?'ko':'ok'});
+}
+used.add(SELLERS[0].nin+'|F-2026-0302');db.push({no:fiscalNo(),s:SELLERS[0].name,c:'Clinique des Almadies',ht:2750000,tva:495000,ttc:3245000,h:9,st:'ok'});
+db.sort((a,b)=>a.h-b.h);
+alerts.push({hi:true,t:'Factures fractionnées sous un seuil',d:'Transports Diop Frères a reçu 4 factures de 9,8 à 9,9 millions de FCFA hors taxes du même vendeur en 2 jours.'});
+alerts.push({hi:false,t:'TVA facturée supérieure à la TVA déclarée',d:'Sahel Services Informatiques : écart de 3,2 millions de FCFA sur le dernier mois déclaré.'});
+const lines=$('lines');
+const addLine=(d='',q=1,p=0)=>{const r=document.createElement('div');r.className='row';r.innerHTML='<input class="d" placeholder="Désignation" aria-label="Désignation"><input class="q" type="number" min="1" step="1" aria-label="Quantité"><input class="p" type="number" min="0" step="1000" aria-label="Prix unitaire hors taxes"><button type="button" class="x" aria-label="Supprimer la ligne">×</button>';r.querySelector('.d').value=d;r.querySelector('.q').value=q;r.querySelector('.p').value=p;r.querySelector('.x').onclick=()=>{if(lines.children.length>1){r.remove();totals()}};lines.appendChild(r)};
+$('seller').innerHTML=SELLERS.map((s,i)=>'<option value="'+i+'">'+esc(s.name)+'</option>').join('');
+const read=()=>{const rows=[...lines.children].map(r=>({d:r.querySelector('.d').value.trim(),q:+r.querySelector('.q').value||0,p:+r.querySelector('.p').value||0}));const ht=rows.reduce((a,r)=>a+r.q*r.p,0);const rate=+$('vat').value/100;return{s:SELLERS[+$('seller').value],num:$('num').value.trim(),cname:$('cname').value.trim(),cnin:$('cnin').value.trim().toUpperCase(),rows,ht,tva:ht*rate,ttc:ht*(1+rate),rate}};
+const totals=()=>{const v=read();$('tht').textContent=F(v.ht);$('ttva').textContent=F(v.tva);$('tttc').textContent=F(v.ttc)};
+const PRESETS={
+ ok:{s:0,num:'F-2026-0412',c:['Ciments du Littoral SA','004112233 2G3'],l:[['Travaux de dallage, lot B',1,4200000],['Location de bétonnière, jours',6,85000]]},
+ ninea:{s:1,num:'F-2026-0413',c:['Hôtel Océan Dakar','00566778'],l:[['Riz parfumé, sacs de 50 kg',40,24500]]},
+ dup:{s:0,num:'F-2026-0302',c:['Clinique des Almadies','006001122 2V2'],l:[['Réfection de toiture',1,2750000]]},
+ split:{s:2,num:'F-2026-0414',c:['Transports Diop Frères','004556677 1A1'],l:[['Maintenance du parc informatique',1,9850000]]}};
+const apply=k=>{const p=PRESETS[k];$('seller').value=p.s;$('num').value=p.num;$('cname').value=p.c[0];$('cnin').value=p.c[1];$('vat').value='18';lines.innerHTML='';p.l.forEach(l=>addLine(...l));totals()};
+document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>apply(b.dataset.p));
+$('add').onclick=()=>{addLine();totals()};
+$('inv').addEventListener('input',totals);
+apply('ok');
+
+const rs=$('rs');let tok=null;
+const pts=()=>{const W=rs.clientWidth,H=rs.clientHeight;if(W>=600){const y=H*.34;return{v:false,W,H,a:[W*.08,y],b:[W*.46,y],c:[W*.9,y],k:[W*.46+H*.42,H*.76],d:[W*.62,H*.76]}}const x=W*.22,t=W*.14;return{v:true,W,H,a:[x,H*.08],b:[x,H*.46],c:[x,H*.9],k:[x+t,H*.46+t],d:[x+W*.3,H*.46+t]}};
+const draw=()=>{const P=pts();const st=(p,label,sub,col,below)=>{const [x,y]=p;const side=P.v||below;const ty=side?y-2:y-44;const anc=side?'start':(x>P.W*.8?'end':(x<P.W*.15?'start':'middle'));const tx2=side?x+22:(anc==='end'?x+12:anc==='start'?x-12:x);return '<circle cx="'+x+'" cy="'+y+'" r="11" fill="var(--bg)" stroke="'+col+'" stroke-width="5"/><text x="'+tx2+'" y="'+ty+'" text-anchor="'+anc+'" font-size="15" font-weight="800" fill="var(--ink)">'+label+'</text><text x="'+tx2+'" y="'+(ty+18)+'" text-anchor="'+anc+'" font-size="13" fill="var(--mut)">'+sub+'</text>'};
+ const line=(arr,col)=>'<polyline points="'+arr.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>';
+ rs.innerHTML=line([P.b,P.k,P.d],'var(--amb)')+line([P.a,P.b,P.c],'var(--blue)')+st(P.a,'Entreprise','émet la facture','var(--blue)')+st(P.b,'Plateforme nationale','contrôle et certifie','var(--ink)')+st(P.c,'Client','reçoit la facture','var(--blue)')+st(P.d,'SENTAX',P.v?'TVA pré-remplie':'déclaration de TVA pré-remplie','var(--amb)',true)+'<circle id="tok" r="8" fill="var(--blue)" cx="'+P.a[0]+'" cy="'+P.a[1]+'" opacity="0"/>';tok=$('tok')};
+const ro=new ResizeObserver(draw);ro.observe(rs);
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const move=(path,col,ms)=>new Promise(res=>{if(!tok)return res();tok.setAttribute('fill',col);tok.setAttribute('opacity','1');if(still){const e=path[path.length-1];tok.setAttribute('cx',e[0]);tok.setAttribute('cy',e[1]);return setTimeout(res,120)}const seg=[];let L=0;for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push(d);L+=d}const t0=performance.now();const f=t=>{let u=Math.min((t-t0)/ms,1)*L,i=0;while(i<seg.length-1&&u>seg[i]){u-=seg[i];i++}const k=seg[i]?u/seg[i]:1,p=path[i],q=path[i+1];tok.setAttribute('cx',p[0]+(q[0]-p[0])*k);tok.setAttribute('cy',p[1]+(q[1]-p[1])*k);t-t0<ms?requestAnimationFrame(f):res()};requestAnimationFrame(f)});
+const wait=ms=>new Promise(r=>setTimeout(r,still?60:ms));
+const mark=(i,c)=>{const li=$('s'+i);li.className=c;li.querySelector('b').textContent=c==='ok'?'✓':c==='ko'?'!':c==='warn'?'!':String(i+1)};
+
+const qrSvg=txt=>{if(typeof qrcode!=='function')return '<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="#fff"/><text x="5" y="6" font-size="2" text-anchor="middle" fill="#000">QR</text></svg>';const q=qrcode(0,'M');q.addData(txt);q.make();const n=q.getModuleCount();let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+='M'+c+' '+r+'h1v1h-1z';return '<svg viewBox="0 0 '+n+' '+n+'" shape-rendering="crispEdges"><rect width="'+n+'" height="'+n+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>'};
+
+const render=()=>{const ok=db.filter(x=>x.st!=='ko'),tva=ok.reduce((a,x)=>a+x.tva,0),ko=db.length-ok.length;
+ $('finding').textContent='Aujourd\'hui, '+M(tva)+' millions de FCFA de TVA facturée sur '+ok.length+' factures certifiées';
+ const k=[['Factures certifiées',ok.length,'depuis 8 h'],['TVA facturée',M(tva)+' M','en FCFA'],['Taux de rejet',(100*ko/db.length).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %',ko+' factures rejetées'],['Alertes à contrôler',alerts.length,'détectées par l\'IA']];
+ $('kpis').innerHTML=k.map(x=>'<div class="kpi"><span>'+x[0]+'</span><strong>'+esc(x[1])+'</strong><small>'+x[2]+'</small></div>').join('');
+ const by=HOURS.map(h=>ok.filter(x=>x.h===h).reduce((a,x)=>a+x.tva,0)),mx=Math.max(...by,1);
+ $('bars').innerHTML=by.map((v,i)=>'<div class="'+(HOURS[i]===curH?'now':'')+'" style="height:'+(100*v/mx)+'%"><span>'+(v?M(v):'')+'</span></div>').join('');
+ $('hrs').innerHTML=HOURS.map(h=>'<span>'+h+' h</span>').join('');
+ $('alerts').innerHTML=alerts.map(a=>'<li class="'+(a.hi?'hi':'')+'"><b>'+esc(a.t)+'</b>'+esc(a.d)+'</li>').join('');
+ const pill={ok:'<span class="pill p-ok">Certifiée</span>',ko:'<span class="pill p-ko">Rejetée</span>',w:'<span class="pill p-w">Certifiée, à contrôler</span>'};
+ $('last').innerHTML=db.slice(-8).reverse().map(x=>'<tr><td class="nw">'+esc(x.no||'Aucun')+'</td><td>'+esc(x.s)+'</td><td>'+esc(x.c)+'</td><td class="n">'+F(x.ttc)+'</td><td class="n">'+(x.st==='ko'?'0 FCFA':F(x.tva))+'</td><td>'+pill[x.st]+'</td></tr>').join('')};
+render();
+
+$('inv').addEventListener('submit',async e=>{e.preventDefault();const v=read(),go=$('go');go.disabled=true;[0,1,2,3].forEach(i=>mark(i,''));
+ const P=pts();await move([P.a,P.b],'var(--blue)',700);
+ const fail=(i,why,fix)=>{mark(i,'ko');db.push({no:'',s:v.s.name,c:v.cname||'Client inconnu',ht:v.ht,tva:0,ttc:v.ttc,h:curH,st:'ko'});render();$('out').innerHTML='<div class="cert rej"><span class="stamp">Rejetée</span><h3>La facture n\'a pas été certifiée</h3><p>'+esc(why)+'</p><p><b>À corriger :</b> '+esc(fix)+'</p><p class="note">Le vendeur reçoit ce motif immédiatement. Sans certification, la facture ne peut pas être envoyée au client.</p></div>';go.disabled=false};
+ await wait(350);
+ if(!NINEA_RE.test(v.cnin)||!v.cname){fail(0,'Le NINEA du client « '+(v.cnin||'vide')+' » n\'a pas un format valide ou ne figure pas au répertoire des entreprises.','vérifier le NINEA auprès du client, puis émettre à nouveau.');return}
+ mark(0,'ok');await wait(350);
+ if(v.ht<=0||v.rows.some(r=>!r.d)){fail(1,'Le montant hors taxes est nul ou une ligne n\'a pas de désignation.','compléter chaque ligne avec une désignation, une quantité et un prix.');return}
+ mark(1,'ok');await wait(350);
+ const key=v.s.nin+'|'+v.num;
+ if(used.has(key)){fail(2,'Le numéro '+v.num+' a déjà été utilisé par '+v.s.name+' pour une facture certifiée.','donner un nouveau numéro à cette facture, ou émettre un avoir si la première facture est annulée.');return}
+ mark(2,'ok');await wait(450);
+ const risky=v.ht<THRESH&&v.ht>THRESH*.95;mark(3,risky?'warn':'ok');
+ used.add(key);const no=fiscalNo(),ts=new Date(),sig=fnv(no+v.s.nin+v.ttc)+fnv(v.cnin+no+ts.getTime());
+ const rec={no,s:v.s.name,c:v.cname,ht:v.ht,tva:v.tva,ttc:v.ttc,h:curH,st:risky?'w':'ok'};db.push(rec);
+ if(risky)alerts.unshift({hi:true,t:'Montant juste sous un seuil',d:v.s.name+' facture '+F(v.ht)+' hors taxes à '+v.cname+', à moins de 5 % du seuil de 10 millions. La facture est certifiée mais signalée pour contrôle.'});
+ await Promise.all([move([P.b,P.c],'var(--blue)',600)]);await move([P.b,P.k,P.d],'var(--amb)',600);render();
+ const t=ts.toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'medium'});
+ $('out').innerHTML='<div class="cert"><span class="stamp">'+(risky?'Certifiée, signalée pour contrôle':'Certifiée')+'</span><div class="ch"><div><h3>'+esc(v.s.name)+'</h3><dl class="kv"><dt>N° fiscal</dt><dd>'+no+'</dd><dt>N° vendeur</dt><dd>'+esc(v.num)+'</dd><dt>NINEA vendeur</dt><dd>'+esc(v.s.nin)+'</dd><dt>Client</dt><dd>'+esc(v.cname)+', '+esc(v.cnin)+'</dd><dt>Hors taxes</dt><dd>'+F(v.ht)+'</dd><dt>TVA</dt><dd>'+F(v.tva)+'</dd><dt>Total TTC</dt><dd>'+F(v.ttc)+'</dd><dt>Certifiée le</dt><dd>'+esc(t)+'</dd><dt>Signature</dt><dd>'+sig+'</dd></dl></div><div class="qr" aria-label="QR code de vérification">'+qrSvg('SN-FNE|'+no+'|'+v.s.nin+'|'+Math.round(v.ttc)+'|'+sig)+'</div></div><p class="note" style="margin:12px 0 0">Le client scanne le QR code pour vérifier la facture auprès de la plateforme. Signature de démonstration.</p></div>';
+ go.disabled=false});
+}
+</script>
+</body>
+</html>
