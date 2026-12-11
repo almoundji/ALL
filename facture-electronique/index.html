@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Facture électronique nationale</title>
-<meta name="claude:search" content="Prototype interactif d'une plateforme nationale de facture électronique reliée à un outil de déclaration fiscale. On remplit une facture, la plateforme vérifie les identifiants, la TVA et les doublons, puis la certifie avec un numéro fiscal et un QR code, ou la rejette. Un tableau de bord de l'administration fiscale montre la TVA collectée et les alertes en direct. Ressemble à un plan de métro suivi d'un simulateur et d'un tableau de bord.">
+<meta name="claude:search" content="Prototype interactif, non officiel, d'une plateforme nationale de facture électronique pour le Sénégal, reliée à SENTAX. Deux comptes de démonstration : un compte entreprise qui émet ses factures, les voit validées automatiquement, accepte ou conteste les factures reçues et obtient sa déclaration de TVA pré-remplie ; un compte DGID avec le tableau de bord, les alertes de l'IA et la recherche d'un contribuable qui compare TVA facturée et TVA déclarée. Explique le partage des rôles avec SENTAX.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -17,6 +17,7 @@
 :root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mut:light-dark(#566070,#9aa3b2);--rule:light-dark(#e2e5ea,#272c35);--pan:light-dark(#f5f6f8,#161a21);--blue:light-dark(#0a5cff,#4d8bff);--amb:#ffb400;--red:light-dark(#e6261f,#ff5a52);--grn:light-dark(#00a05a,#2fd08a)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 html,body{margin:0}
 body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif;overflow-x:clip}
 .band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
@@ -94,9 +95,35 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
 .three>div:nth-child(2){border-color:var(--amb)}.three>div:nth-child(3){border-color:var(--grn)}
 ol.ph{padding-left:20px;margin:0}ol.ph li{margin-bottom:6px}
 .src{font-size:13px;color:var(--mut);margin-top:24px}.src a{color:inherit}
+.tabsband{padding-block:14px;border-bottom:1px solid var(--rule);position:sticky;top:0;z-index:5;background:var(--bg)}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.tabs a{display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border-radius:99px;border:1px solid var(--rule);color:var(--ink);text-decoration:none;font-weight:600}
+.tabs a[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tabs .note{margin-left:auto}
+.who{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin-bottom:18px}
+.who label{margin:0}.who select{width:auto;min-width:16em}
+.sentax{border-left:6px solid var(--amb);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 24px;align-items:center}
+.sentax h3{margin:0}
+.sentax .kv{grid-column:1}
+.sentax button{background:var(--amb);border-color:var(--amb);color:#111}
+.mh{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:10px}
+.seg{display:flex;gap:6px}.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.alerts .act{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.alerts .act button{min-height:36px;font-size:13px;padding:0 12px}
+.alerts li.done{opacity:.6;border-left-color:var(--rule)}
+.gap{font-weight:800;color:var(--red)}
+#card .pan{margin-top:14px;background:var(--bg)}
+.auto{margin-top:10px}
+.chk{display:flex;gap:10px;align-items:center;margin:0 0 10px;font-weight:600;font-size:14px}.chk input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--ink)}
+.flow{list-style:none;padding:0;margin:20px 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(14em,1fr));gap:12px}
+.flow li{border-top:6px solid var(--amb);background:var(--pan);border-radius:8px;padding:14px 16px;font-size:15px}
+.flow li:nth-child(2){border-top-color:var(--blue)}
+.flow b{display:block;font-size:17px;margin-bottom:6px}
+.who2{border-collapse:collapse;width:100%;font-size:15px}.who2 th,.who2 td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule)}.who2 th{font-size:13px;color:var(--mut)}
+.ok-list{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:4px;font-size:14px}.ok-list li::before{content:"✓ ";color:var(--grn);font-weight:800}
+.racts{display:flex;gap:6px;flex-wrap:wrap}.racts button{min-height:34px;font-size:13px;padding:0 10px}
 @media(min-width:861px){#out{position:sticky;top:16px}}
 @media(max-width:860px){.two,.dgrid{grid-template-columns:minmax(0,1fr)}.three{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.fig{min-height:330px}.ch{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.row .d{grid-column:1/-1}.pair{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 10px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}}
+@media(max-width:600px){.tabs .note{margin-left:0;width:100%}.sentax{grid-template-columns:minmax(0,1fr)}.who select{width:100%}.fig{min-height:330px}.ch{grid-template-columns:minmax(0,1fr)}.row{grid-template-columns:minmax(0,1fr) minmax(0,1fr) 44px}.row .d{grid-column:1/-1}.pair{grid-template-columns:minmax(0,1fr)}table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 10px;text-align:right}.stack td::before{content:attr(data-l);color:var(--mut);text-align:left}}
 @media(prefers-reduced-motion:reduce){.bars div{transition:none}}
 </style>
 </head>
@@ -107,6 +134,19 @@ ol.ph{padding-left:20px;margin:0}ol.ph li{margin-bottom:6px}
 <p class="note">Prototype de démonstration, non officiel. Les entreprises, les numéros d'identification et les montants sont fictifs.</p>
 </div></header>
 
+<nav class="band tabsband"><div class="in tabs" role="tablist" aria-label="Choisir un compte">
+<a href="#entreprise" role="tab" id="t-ent">Compte entreprise</a>
+<a href="#dgid" role="tab" id="t-dgid">Compte DGID</a>
+<span class="note">Comptes de démonstration, sans mot de passe.</span>
+</div></nav>
+
+<div id="v-ent">
+<section class="band acct"><div class="in">
+<div class="who"><label for="me">Connecté en tant que</label><select id="me"></select><span class="note" id="menin"></span></div>
+<div class="kpis" id="ekpis"></div>
+<div class="sentax pan" id="decl"></div>
+</div></section>
+
 <section class="band"><div class="in">
 <div class="fig" id="route" aria-label="Trajet de la facture de l'entreprise vers la plateforme, puis vers le client et vers SENTAX"><svg id="rs" role="img"></svg></div>
 <ol class="steps" id="steps">
@@ -115,6 +155,7 @@ ol.ph{padding-left:20px;margin:0}ol.ph li{margin-bottom:6px}
 <li id="s2"><b>3</b>Facture unique, pas de doublon</li>
 <li id="s3"><b>4</b>Analyse de risque par IA</li>
 </ol>
+<p class="note auto">Validation automatique : les quatre contrôles s'enchaînent sans agent. En production, la réponse arrive en moins d'une seconde. L'animation est ralentie pour la démonstration.</p>
 </div></section>
 
 <section class="band" style="padding-top:0"><div class="in two">
@@ -122,11 +163,11 @@ ol.ph{padding-left:20px;margin:0}ol.ph li{margin-bottom:6px}
 <h3>Émettre une facture</h3>
 <div class="chips" aria-label="Exemples"><button type="button" data-p="ok">Facture conforme</button><button type="button" data-p="ninea">Identifiant client faux</button><button type="button" data-p="dup">Doublon</button><button type="button" data-p="split">Montant suspect</button></div>
 <div class="pair">
-<div><label for="seller">Vendeur</label><select id="seller"></select></div>
+<div><label for="seller">Vendeur</label><input id="seller" readonly></div>
 <div><label for="num">N° de facture du vendeur</label><input id="num"></div>
 </div>
 <div class="pair">
-<div><label for="cname">Client</label><input id="cname"></div>
+<div><label for="cname">Client</label><input id="cname" list="dir"></div>
 <div><label for="cnin">NINEA du client</label><input id="cnin" inputmode="text"></div>
 </div>
 <label>Lignes de la facture</label>
@@ -140,16 +181,48 @@ ol.ph{padding-left:20px;margin:0}ol.ph li{margin-bottom:6px}
 <div id="out" aria-live="polite"><div class="cert idle"><h3>La facture certifiée apparaîtra ici</h3><p>Choisissez un exemple ou remplissez la facture, puis émettez-la. La plateforme la vérifie en moins d'une seconde.</p></div></div>
 </div></section>
 
+<section class="band" style="padding-top:0"><div class="in">
+<div class="mh"><h3>Mes factures</h3><div class="seg" role="group" aria-label="Type de factures"><button type="button" id="f-out" aria-pressed="true">Émises</button><button type="button" id="f-in" aria-pressed="false">Reçues</button></div></div>
+<label class="chk"><input type="checkbox" id="autoacc" checked> Accepter automatiquement les factures reçues conformes</label>
+<div class="scroll"><table class="stack"><thead><tr><th>N° fiscal</th><th>N° vendeur</th><th id="cph">Client</th><th class="n">TTC</th><th class="n">TVA</th><th>Statut</th></tr></thead><tbody id="mine"></tbody></table></div>
+</div></section>
+</div>
+
+<div id="v-dgid" hidden>
 <section class="band dash"><div class="in">
 <h2 id="finding">Tableau de bord de l'administration fiscale</h2>
 <div class="kpis" id="kpis"></div>
 <div class="dgrid">
 <div class="pan" style="background:var(--bg)"><h3>TVA facturée par heure aujourd'hui, en millions de FCFA</h3><div class="bars" id="bars"></div><div class="hrs" id="hrs"></div></div>
-<div><h3>Alertes à contrôler</h3><ul class="alerts" id="alerts"></ul></div>
+<div><h3>Alertes à traiter</h3><ul class="alerts" id="alerts"></ul></div>
 </div>
-<h3 style="margin-top:24px">Dernières factures reçues</h3>
-<div class="scroll"><table class="stack"><thead><tr><th>N° fiscal</th><th>Vendeur</th><th>Client</th><th class="n">TTC</th><th class="n">TVA</th><th>Statut</th></tr></thead><tbody id="last"></tbody></table></div>
-<p class="note" style="margin-top:10px">Données fictives générées pour la démonstration. Les factures que vous émettez s'ajoutent en direct.</p>
+</div></section>
+<section class="band"><div class="in two">
+<div><h3>Rechercher un contribuable</h3><label for="q">Nom ou NINEA</label><input id="q" list="dir" placeholder="Par exemple : Sahel Services"><div id="card"></div></div>
+<div><h3>Dernières factures reçues par la plateforme</h3><div class="scroll"><table class="stack"><thead><tr><th>N° fiscal</th><th>Vendeur</th><th>Client</th><th class="n">TTC</th><th>Statut</th></tr></thead><tbody id="last"></tbody></table></div></div>
+</div>
+<div class="in"><p class="note" style="margin-top:14px">Données fictives générées pour la démonstration. Les factures émises dans le compte entreprise s'ajoutent en direct.</p></div>
+</section>
+</div>
+<datalist id="dir"></datalist>
+
+<section class="band" id="sentax"><div class="in">
+<h2>Comment la plateforme travaille avec SENTAX</h2>
+<p class="lede">La plateforme ne remplace pas SENTAX. Elle s'occupe des factures. SENTAX reste l'outil de déclaration et de paiement. Les deux échangent des données, l'entreprise ne saisit rien deux fois.</p>
+<ol class="flow">
+<li><b>1. Même identité</b>L'entreprise utilise ses identifiants SENTAX pour entrer sur la plateforme. Le NINEA est vérifié dans le même répertoire.</li>
+<li><b>2. Factures validées</b>Chaque facture est contrôlée et certifiée automatiquement par la plateforme, puis envoyée au client.</li>
+<li><b>3. Déclaration pré-remplie</b>La plateforme envoie à SENTAX la TVA collectée et la TVA déductible du mois. L'entreprise vérifie et valide dans SENTAX.</li>
+<li><b>4. Paiement et contrôle</b>Le paiement se fait dans SENTAX. La DGID compare la TVA facturée et la TVA déclarée, et reçoit une alerte en cas d'écart.</li>
+</ol>
+<div class="scroll"><table class="who2"><thead><tr><th>Tâche</th><th>Plateforme de facture</th><th>SENTAX</th></tr></thead><tbody>
+<tr><td>Émettre, valider et transmettre les factures</td><td>Oui</td><td>Non</td></tr>
+<tr><td>Calculer la TVA du mois à partir des factures</td><td>Oui</td><td>Reçoit le résultat</td></tr>
+<tr><td>Déposer la déclaration de TVA</td><td>Non</td><td>Oui</td></tr>
+<tr><td>Payer l'impôt</td><td>Non</td><td>Oui</td></tr>
+<tr><td>Détecter les écarts et les fraudes</td><td>Analyse chaque facture</td><td>Fournit les montants déclarés</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:14px">Ceci est une proposition. Le raccordement suppose que la DGID ouvre une interface technique sur SENTAX. Aucune interface publique de ce type n'a été annoncée à ce jour.</p>
 </div></section>
 
 <section class="band"><div class="in">
@@ -168,93 +241,164 @@ ol.ph{padding-left:20px;margin:0}ol.ph li{margin-bottom:6px}
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const F=n=>Math.round(n).toLocaleString('fr-FR').replace(/ | /g,' ')+' FCFA';
+const F=n=>Math.round(n).toLocaleString('fr-FR').replace(/ | /g,' ')+' FCFA';
 const M=n=>(n/1e6).toLocaleString('fr-FR',{maximumFractionDigits:1});
 const SELLERS=[
- {name:'Bâtiments Ndiaye SARL',nin:'005123456 2V2',sector:'BTP'},
- {name:'Teranga Distribution SA',nin:'004987321 1A2',sector:'Commerce de gros'},
- {name:'Sahel Services Informatiques',nin:'006345789 2C1',sector:'Services'}];
-const CLIENTS=[['Ciments du Littoral SA','004112233 2G3'],['Hôtel Océan Dakar','005667788 1B2'],['Clinique des Almadies','006001122 2V2'],['Transports Diop Frères','004556677 1A1'],['Groupe Scolaire Les Baobabs','005998877 2C2']];
+ {name:'Bâtiments Ndiaye SARL',nin:'005123456 2V2',item:['Travaux de dallage, lot B',1,4200000],item2:['Location de bétonnière, jours',6,85000],base:{n:38,coll:41.2e6,ded:18.6e6}},
+ {name:'Teranga Distribution SA',nin:'004987321 1A2',item:['Riz parfumé, sacs de 50 kg',120,24500],item2:['Livraison',1,150000],base:{n:112,coll:63.5e6,ded:51e6}},
+ {name:'Sahel Services Informatiques',nin:'006345789 2C1',item:['Maintenance du parc informatique, mois',1,1800000],item2:['Licences logicielles',12,45000],base:{n:27,coll:12.4e6,ded:3.1e6}}];
+const OTHERS=[['Ciments du Littoral SA','004112233 2G3'],['Hôtel Océan Dakar','005667788 1B2'],['Clinique des Almadies','006001122 2V2'],['Transports Diop Frères','004556677 1A1'],['Groupe Scolaire Les Baobabs','005998877 2C2']];
+const DIR=[...SELLERS.map(x=>[x.name,x.nin]),...OTHERS];
+// TVA du dernier mois clos : facturée sur la plateforme, déclarée dans SENTAX (données fictives)
+const LASTM={'005123456 2V2':[39.8e6,39.8e6],'004987321 1A2':[61e6,61e6],'006345789 2C1':[14.6e6,11.4e6],'004112233 2G3':[88.1e6,88.1e6],'005667788 1B2':[9.7e6,9.7e6],'006001122 2V2':[4.2e6,4.2e6],'004556677 1A1':[22.9e6,22.9e6],'005998877 2C2':[1.1e6,1.1e6]};
 const NINEA_RE=/^\d{9} ?[0-9][A-Z][0-9]$/;
+const nk=x=>x.replace(/\s/g,'').toUpperCase();
 const THRESH=10000000;
 let seed=20261211;const rnd=()=>(seed=seed*16807%2147483647)/2147483647;
 const fnv=s=>{let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}return h.toString(16).padStart(8,'0')};
 const now=new Date();const curH=Math.min(Math.max(now.getHours(),12),18);
+const month=now.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});
 const HOURS=[8,9,10,11,12,13,14,15,16,17,18];
-let seq=4180;const db=[];const used=new Set();const alerts=[];
+let seq=4180;const db=[];const used=new Set();
 const pad=n=>String(n).padStart(6,'0');
 const fiscalNo=()=>'SN-'+String(now.getFullYear()).slice(2)+'-'+pad(++seq);
+const numOf=n=>'F-2026-'+String(n).padStart(4,'0');
+const next={};SELLERS.forEach(x=>next[x.nin]=300);
 for(let i=0;i<46;i++){
  const h=HOURS[Math.floor(rnd()*(HOURS.indexOf(curH)+1))];
- const s=SELLERS[Math.floor(rnd()*3)],c=CLIENTS[Math.floor(rnd()*5)];
+ const s=SELLERS[Math.floor(rnd()*3)];
+ const pool=rnd()<.35?SELLERS.filter(x=>x!==s).map(x=>[x.name,x.nin]):OTHERS;
+ const c=pool[Math.floor(rnd()*pool.length)];
  const ht=Math.round((300000+rnd()**2*14000000)/1000)*1000,rej=rnd()<.06;
- const num='F-2026-0'+(300+i);used.add(s.nin+'|'+num);
- db.push({no:rej?'':fiscalNo(),s:s.name,c:c[0],ht,tva:ht*.18,ttc:ht*1.18,h,st:rej?'ko':'ok'});
+ const num=numOf(next[s.nin]++);if(!rej)used.add(s.nin+'|'+num);
+ db.push({no:rej?'':fiscalNo(),sn:s.nin,s:s.name,cn:c[1],c:c[0],num,ht,tva:rej?0:ht*.18,ttc:ht*1.18,h,st:rej?'ko':'ok',acc:'auto'});
 }
-used.add(SELLERS[0].nin+'|F-2026-0302');db.push({no:fiscalNo(),s:SELLERS[0].name,c:'Clinique des Almadies',ht:2750000,tva:495000,ttc:3245000,h:9,st:'ok'});
 db.sort((a,b)=>a.h-b.h);
-alerts.push({hi:true,t:'Factures fractionnées sous un seuil',d:'Transports Diop Frères a reçu 4 factures de 9,8 à 9,9 millions de FCFA hors taxes du même vendeur en 2 jours.'});
-alerts.push({hi:false,t:'TVA facturée supérieure à la TVA déclarée',d:'Sahel Services Informatiques : écart de 3,2 millions de FCFA sur le dernier mois déclaré.'});
+const auto={};SELLERS.forEach(x=>auto[x.nin]=true);
+const sent={};
+let aid=0;const alerts=[];
+const addAlert=(hi,t,d,who)=>alerts.unshift({id:++aid,hi,t,d,who,st:'open'});
+addAlert(false,'TVA facturée supérieure à la TVA déclarée','Sahel Services Informatiques : écart de 3,2 millions de FCFA entre la TVA de ses factures et la TVA déclarée dans SENTAX le mois dernier.','006345789 2C1');
+addAlert(true,'Factures fractionnées sous un seuil','Transports Diop Frères a reçu 4 factures de 9,8 à 9,9 millions de FCFA hors taxes du même vendeur en 2 jours.','004556677 1A1');
+
+/* ---------- comptes ---------- */
+let me=SELLERS[0],dir='out';
+$('me').innerHTML=SELLERS.map((x,i)=>'<option value="'+i+'">'+esc(x.name)+'</option>').join('');
+$('dir').innerHTML=DIR.map(d=>'<option value="'+esc(d[0])+'"></option>').join('');
+const views=()=>{const d=location.hash==='#dgid';$('v-ent').hidden=d;$('v-dgid').hidden=!d;$('t-ent').setAttribute('aria-selected',String(!d));$('t-dgid').setAttribute('aria-selected',String(d));if(!d)draw()};
+addEventListener('hashchange',views);
+
+/* ---------- formulaire ---------- */
 const lines=$('lines');
 const addLine=(d='',q=1,p=0)=>{const r=document.createElement('div');r.className='row';r.innerHTML='<input class="d" placeholder="Désignation" aria-label="Désignation"><input class="q" type="number" min="1" step="1" aria-label="Quantité"><input class="p" type="number" min="0" step="1000" aria-label="Prix unitaire hors taxes"><button type="button" class="x" aria-label="Supprimer la ligne">×</button>';r.querySelector('.d').value=d;r.querySelector('.q').value=q;r.querySelector('.p').value=p;r.querySelector('.x').onclick=()=>{if(lines.children.length>1){r.remove();totals()}};lines.appendChild(r)};
-$('seller').innerHTML=SELLERS.map((s,i)=>'<option value="'+i+'">'+esc(s.name)+'</option>').join('');
-const read=()=>{const rows=[...lines.children].map(r=>({d:r.querySelector('.d').value.trim(),q:+r.querySelector('.q').value||0,p:+r.querySelector('.p').value||0}));const ht=rows.reduce((a,r)=>a+r.q*r.p,0);const rate=+$('vat').value/100;return{s:SELLERS[+$('seller').value],num:$('num').value.trim(),cname:$('cname').value.trim(),cnin:$('cnin').value.trim().toUpperCase(),rows,ht,tva:ht*rate,ttc:ht*(1+rate),rate}};
+const read=()=>{const rows=[...lines.children].map(r=>({d:r.querySelector('.d').value.trim(),q:+r.querySelector('.q').value||0,p:+r.querySelector('.p').value||0}));const ht=rows.reduce((a,r)=>a+r.q*r.p,0);const rate=+$('vat').value/100;return{s:me,num:$('num').value.trim(),cname:$('cname').value.trim(),cnin:$('cnin').value.trim().toUpperCase(),rows,ht,tva:ht*rate,ttc:ht*(1+rate),rate}};
 const totals=()=>{const v=read();$('tht').textContent=F(v.ht);$('ttva').textContent=F(v.tva);$('tttc').textContent=F(v.ttc)};
-const PRESETS={
- ok:{s:0,num:'F-2026-0412',c:['Ciments du Littoral SA','004112233 2G3'],l:[['Travaux de dallage, lot B',1,4200000],['Location de bétonnière, jours',6,85000]]},
- ninea:{s:1,num:'F-2026-0413',c:['Hôtel Océan Dakar','00566778'],l:[['Riz parfumé, sacs de 50 kg',40,24500]]},
- dup:{s:0,num:'F-2026-0302',c:['Clinique des Almadies','006001122 2V2'],l:[['Réfection de toiture',1,2750000]]},
- split:{s:2,num:'F-2026-0414',c:['Transports Diop Frères','004556677 1A1'],l:[['Maintenance du parc informatique',1,9850000]]}};
-const apply=k=>{const p=PRESETS[k];$('seller').value=p.s;$('num').value=p.num;$('cname').value=p.c[0];$('cnin').value=p.c[1];$('vat').value='18';lines.innerHTML='';p.l.forEach(l=>addLine(...l));totals()};
+const firstOther=()=>DIR.find(d=>d[1]!==me.nin);
+const apply=k=>{const ok=db.find(x=>x.sn===me.nin&&x.st!=='ko');
+ const P={ok:{num:numOf(next[me.nin]),c:firstOther(),l:[me.item,me.item2]},
+  ninea:{num:numOf(next[me.nin]),c:['Hôtel Océan Dakar','00566778'],l:[me.item]},
+  dup:{num:ok?ok.num:numOf(300),c:ok?[ok.c,ok.cn]:firstOther(),l:[[me.item[0],1,ok?ok.ht:me.item[2]]]},
+  split:{num:numOf(next[me.nin]),c:['Transports Diop Frères','004556677 1A1'],l:[[me.item[0],1,9850000]]}}[k];
+ $('num').value=P.num;$('cname').value=P.c[0];$('cnin').value=P.c[1];$('vat').value='18';lines.innerHTML='';P.l.forEach(l=>addLine(...l));totals()};
 document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>apply(b.dataset.p));
 $('add').onclick=()=>{addLine();totals()};
 $('inv').addEventListener('input',totals);
-apply('ok');
+$('cname').addEventListener('change',()=>{const d=DIR.find(d=>d[0].toLowerCase()===$('cname').value.trim().toLowerCase());if(d)$('cnin').value=d[1]});
 
+/* ---------- trajet ---------- */
 const rs=$('rs');let tok=null;
 const pts=()=>{const W=rs.clientWidth,H=rs.clientHeight;if(W>=600){const y=H*.34;return{v:false,W,H,a:[W*.08,y],b:[W*.46,y],c:[W*.9,y],k:[W*.46+H*.42,H*.76],d:[W*.62,H*.76]}}const x=W*.22,t=W*.14;return{v:true,W,H,a:[x,H*.08],b:[x,H*.46],c:[x,H*.9],k:[x+t,H*.46+t],d:[x+W*.3,H*.46+t]}};
-const draw=()=>{const P=pts();const st=(p,label,sub,col,below)=>{const [x,y]=p;const side=P.v||below;const ty=side?y-2:y-44;const anc=side?'start':(x>P.W*.8?'end':(x<P.W*.15?'start':'middle'));const tx2=side?x+22:(anc==='end'?x+12:anc==='start'?x-12:x);return '<circle cx="'+x+'" cy="'+y+'" r="11" fill="var(--bg)" stroke="'+col+'" stroke-width="5"/><text x="'+tx2+'" y="'+ty+'" text-anchor="'+anc+'" font-size="15" font-weight="800" fill="var(--ink)">'+label+'</text><text x="'+tx2+'" y="'+(ty+18)+'" text-anchor="'+anc+'" font-size="13" fill="var(--mut)">'+sub+'</text>'};
+function draw(){const P=pts();if(!P.W)return;const st=(p,label,sub,col,below)=>{const [x,y]=p;const side=P.v||below;const ty=side?y-2:y-44;const anc=side?'start':(x>P.W*.8?'end':(x<P.W*.15?'start':'middle'));const tx2=side?x+22:(anc==='end'?x+12:anc==='start'?x-12:x);return '<circle cx="'+x+'" cy="'+y+'" r="11" fill="var(--bg)" stroke="'+col+'" stroke-width="5"/><text x="'+tx2+'" y="'+ty+'" text-anchor="'+anc+'" font-size="15" font-weight="800" fill="var(--ink)">'+label+'</text><text x="'+tx2+'" y="'+(ty+18)+'" text-anchor="'+anc+'" font-size="13" fill="var(--mut)">'+sub+'</text>'};
  const line=(arr,col)=>'<polyline points="'+arr.map(p=>p.join(',')).join(' ')+'" fill="none" stroke="'+col+'" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>';
- rs.innerHTML=line([P.b,P.k,P.d],'var(--amb)')+line([P.a,P.b,P.c],'var(--blue)')+st(P.a,'Entreprise','émet la facture','var(--blue)')+st(P.b,'Plateforme nationale','contrôle et certifie','var(--ink)')+st(P.c,'Client','reçoit la facture','var(--blue)')+st(P.d,'SENTAX',P.v?'TVA pré-remplie':'déclaration de TVA pré-remplie','var(--amb)',true)+'<circle id="tok" r="8" fill="var(--blue)" cx="'+P.a[0]+'" cy="'+P.a[1]+'" opacity="0"/>';tok=$('tok')};
-const ro=new ResizeObserver(draw);ro.observe(rs);
+ rs.innerHTML=line([P.b,P.k,P.d],'var(--amb)')+line([P.a,P.b,P.c],'var(--blue)')+st(P.a,'Entreprise','émet la facture','var(--blue)')+st(P.b,'Plateforme nationale','valide automatiquement','var(--ink)')+st(P.c,'Client','reçoit la facture','var(--blue)')+st(P.d,'SENTAX',P.v?'TVA pré-remplie':'déclaration de TVA pré-remplie','var(--amb)',true)+'<circle id="tok" r="8" fill="var(--blue)" cx="'+P.a[0]+'" cy="'+P.a[1]+'" opacity="0"/>';tok=$('tok')}
+new ResizeObserver(draw).observe(rs);
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const move=(path,col,ms)=>new Promise(res=>{if(!tok)return res();tok.setAttribute('fill',col);tok.setAttribute('opacity','1');if(still){const e=path[path.length-1];tok.setAttribute('cx',e[0]);tok.setAttribute('cy',e[1]);return setTimeout(res,120)}const seg=[];let L=0;for(let i=1;i<path.length;i++){const d=Math.hypot(path[i][0]-path[i-1][0],path[i][1]-path[i-1][1]);seg.push(d);L+=d}const t0=performance.now();const f=t=>{let u=Math.min((t-t0)/ms,1)*L,i=0;while(i<seg.length-1&&u>seg[i]){u-=seg[i];i++}const k=seg[i]?u/seg[i]:1,p=path[i],q=path[i+1];tok.setAttribute('cx',p[0]+(q[0]-p[0])*k);tok.setAttribute('cy',p[1]+(q[1]-p[1])*k);t-t0<ms?requestAnimationFrame(f):res()};requestAnimationFrame(f)});
 const wait=ms=>new Promise(r=>setTimeout(r,still?60:ms));
 const mark=(i,c)=>{const li=$('s'+i);li.className=c;li.querySelector('b').textContent=c==='ok'?'✓':c==='ko'?'!':c==='warn'?'!':String(i+1)};
-
 const qrSvg=txt=>{if(typeof qrcode!=='function')return '<svg viewBox="0 0 10 10"><rect width="10" height="10" fill="#fff"/><text x="5" y="6" font-size="2" text-anchor="middle" fill="#000">QR</text></svg>';const q=qrcode(0,'M');q.addData(txt);q.make();const n=q.getModuleCount();let d='';for(let r=0;r<n;r++)for(let c=0;c<n;c++)if(q.isDark(r,c))d+='M'+c+' '+r+'h1v1h-1z';return '<svg viewBox="0 0 '+n+' '+n+'" shape-rendering="crispEdges"><rect width="'+n+'" height="'+n+'" fill="#fff"/><path d="'+d+'" fill="#000"/></svg>'};
 
-const render=()=>{const ok=db.filter(x=>x.st!=='ko'),tva=ok.reduce((a,x)=>a+x.tva,0),ko=db.length-ok.length;
+/* ---------- compte entreprise ---------- */
+const pill=(c,t)=>'<span class="pill '+c+'">'+t+'</span>';
+const deductible=x=>x.acc==='auto'||x.acc==='ok';
+const renderEnt=()=>{
+ const out=db.filter(x=>x.sn===me.nin&&x.st!=='ko'),inn=db.filter(x=>x.cn===me.nin&&x.st!=='ko');
+ const coll=me.base.coll+out.reduce((a,x)=>a+x.tva,0),ded=me.base.ded+inn.filter(deductible).reduce((a,x)=>a+x.tva,0),due=coll-ded;
+ const pend=inn.filter(x=>x.acc==='pending').length;
+ $('menin').textContent='NINEA '+me.nin;
+ $('seller').value=me.name;
+ $('ekpis').innerHTML=[['Factures émises en '+month.split(' ')[0],me.base.n+out.length,out.length+' aujourd\'hui'],['TVA collectée',M(coll)+' M','en FCFA, ce mois'],['TVA déductible',M(ded)+' M',pend?pend+' facture'+(pend>1?'s':'')+' reçue'+(pend>1?'s':'')+' à valider':'factures reçues acceptées'],[due>=0?'TVA à payer':'Crédit de TVA',M(Math.abs(due))+' M','calculée automatiquement']].map(x=>'<div class="kpi"><span>'+esc(x[0])+'</span><strong>'+esc(x[1])+'</strong><small>'+esc(x[2])+'</small></div>').join('');
+ const ref=sent[me.nin];
+ $('decl').innerHTML='<div><h3>Déclaration de TVA de '+esc(month)+', pré-remplie pour SENTAX</h3><p class="note">Calculée à partir des factures certifiées. Vous vérifiez, puis vous validez. Le paiement se fait dans SENTAX.</p><dl class="kv"><dt>TVA collectée</dt><dd>'+F(coll)+'</dd><dt>TVA déductible</dt><dd>'+F(ded)+'</dd><dt>'+(due>=0?'TVA à payer':'Crédit de TVA')+'</dt><dd>'+F(Math.abs(due))+'</dd></dl></div>'+(ref?'<p class="note" role="status"><b>Transmise à SENTAX, réf. '+esc(ref)+'.</b> Démonstration : aucune donnée n\'est envoyée.</p>':'<button type="button" id="send">Valider et transmettre à SENTAX</button>');
+ if(!ref)$('send').onclick=()=>{sent[me.nin]='SX-'+String(now.getFullYear()).slice(2)+String(now.getMonth()+1).padStart(2,'0')+'-'+fnv(me.nin+Date.now()).slice(0,6).toUpperCase();renderEnt()};
+ const list=(dir==='out'?db.filter(x=>x.sn===me.nin):inn).slice().reverse();
+ $('cph').textContent=dir==='out'?'Client':'Vendeur';
+ $('autoacc').parentNode.hidden=dir==='out';$('autoacc').checked=auto[me.nin];
+ const stOut=x=>x.st==='ko'?pill('p-ko','Rejetée'):pill('p-ok','Certifiée');
+ const stIn=x=>x.acc==='auto'?pill('p-ok','Acceptée automatiquement'):x.acc==='ok'?pill('p-ok','Acceptée'):x.acc==='contest'?pill('p-ko','Contestée'):'<span class="racts">'+pill('p-w','À valider')+'<button type="button" data-a="ok" data-n="'+esc(x.no)+'">Accepter</button><button type="button" data-a="contest" data-n="'+esc(x.no)+'">Contester</button></span>';
+ $('mine').innerHTML=list.length?list.map(x=>'<tr><td class="nw">'+esc(x.no||'Aucun')+'</td><td class="nw">'+esc(x.num)+'</td><td>'+esc(dir==='out'?x.c:x.s)+'</td><td class="n">'+F(x.ttc)+'</td><td class="n">'+F(x.tva)+'</td><td>'+(dir==='out'?stOut(x):stIn(x))+'</td></tr>').join(''):'<tr><td colspan="6" class="note">Aucune facture aujourd\'hui.</td></tr>'};
+$('mine').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const x=db.find(x=>x.no===b.dataset.n);if(x){x.acc=b.dataset.a;renderEnt();renderDgid()}});
+$('autoacc').addEventListener('change',e=>{auto[me.nin]=e.target.checked});
+const setDir=d=>{dir=d;$('f-out').setAttribute('aria-pressed',String(d==='out'));$('f-in').setAttribute('aria-pressed',String(d==='in'));renderEnt()};
+$('f-out').onclick=()=>setDir('out');$('f-in').onclick=()=>setDir('in');
+const idle='<div class="cert idle"><h3>La facture certifiée apparaîtra ici</h3><p>Choisissez un exemple ou remplissez la facture, puis émettez-la. La plateforme la valide automatiquement.</p></div>';
+$('me').addEventListener('change',()=>{me=SELLERS[+$('me').value];[0,1,2,3].forEach(i=>mark(i,''));$('out').innerHTML=idle;apply('ok');renderEnt()});
+
+/* ---------- compte DGID ---------- */
+const stD=x=>x.st==='ko'?pill('p-ko','Rejetée'):x.st==='w'?pill('p-w','Certifiée, à contrôler'):pill('p-ok','Certifiée');
+const renderDgid=()=>{const ok=db.filter(x=>x.st!=='ko'),tva=ok.reduce((a,x)=>a+x.tva,0),ko=db.length-ok.length,open=alerts.filter(a=>a.st==='open').length;
  $('finding').textContent='Aujourd\'hui, '+M(tva)+' millions de FCFA de TVA facturée sur '+ok.length+' factures certifiées';
- const k=[['Factures certifiées',ok.length,'depuis 8 h'],['TVA facturée',M(tva)+' M','en FCFA'],['Taux de rejet',(100*ko/db.length).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %',ko+' factures rejetées'],['Alertes à contrôler',alerts.length,'détectées par l\'IA']];
+ const k=[['Factures certifiées',ok.length,'toutes validées automatiquement'],['TVA facturée',M(tva)+' M','en FCFA, depuis 8 h'],['Taux de rejet',(100*ko/db.length).toLocaleString('fr-FR',{maximumFractionDigits:1})+' %',ko+(ko>1?' factures rejetées':' facture rejetée')],['Alertes ouvertes',open,'détectées par l\'IA']];
  $('kpis').innerHTML=k.map(x=>'<div class="kpi"><span>'+x[0]+'</span><strong>'+esc(x[1])+'</strong><small>'+x[2]+'</small></div>').join('');
  const by=HOURS.map(h=>ok.filter(x=>x.h===h).reduce((a,x)=>a+x.tva,0)),mx=Math.max(...by,1);
  $('bars').innerHTML=by.map((v,i)=>'<div class="'+(HOURS[i]===curH?'now':'')+'" style="height:'+(100*v/mx)+'%"><span>'+(v?M(v):'')+'</span></div>').join('');
  $('hrs').innerHTML=HOURS.map(h=>'<span>'+h+' h</span>').join('');
- $('alerts').innerHTML=alerts.map(a=>'<li class="'+(a.hi?'hi':'')+'"><b>'+esc(a.t)+'</b>'+esc(a.d)+'</li>').join('');
- const pill={ok:'<span class="pill p-ok">Certifiée</span>',ko:'<span class="pill p-ko">Rejetée</span>',w:'<span class="pill p-w">Certifiée, à contrôler</span>'};
- $('last').innerHTML=db.slice(-8).reverse().map(x=>'<tr><td class="nw">'+esc(x.no||'Aucun')+'</td><td>'+esc(x.s)+'</td><td>'+esc(x.c)+'</td><td class="n">'+F(x.ttc)+'</td><td class="n">'+(x.st==='ko'?'0 FCFA':F(x.tva))+'</td><td>'+pill[x.st]+'</td></tr>').join('')};
-render();
+ const lab={ctrl:'Contrôle ouvert',clos:'Classée sans suite'};
+ $('alerts').innerHTML=alerts.map(a=>'<li class="'+(a.hi?'hi ':'')+(a.st!=='open'?'done':'')+'"><b>'+esc(a.t)+'</b>'+esc(a.d)+'<div class="act">'+(a.st==='open'?'<button type="button" data-al="ctrl" data-id="'+a.id+'">Ouvrir un contrôle</button><button type="button" data-al="clos" data-id="'+a.id+'">Classer sans suite</button>':pill(a.st==='ctrl'?'p-w':'p-ok',lab[a.st]))+'<button type="button" data-see="'+esc(a.who)+'">Voir le contribuable</button></div></li>').join('');
+ $('last').innerHTML=db.slice(-8).reverse().map(x=>'<tr><td class="nw">'+esc(x.no||'Aucun')+'</td><td>'+esc(x.s)+'</td><td>'+esc(x.c)+'</td><td class="n">'+F(x.ttc)+'</td><td>'+stD(x)+'</td></tr>').join('');
+ if($('q').value.trim())card()};
+$('alerts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.see){const d=DIR.find(d=>d[1]===b.dataset.see);$('q').value=d?d[0]:b.dataset.see;card();$('q').scrollIntoView({behavior:still?'auto':'smooth',block:'start'});return}const a=alerts.find(a=>a.id===+b.dataset.id);if(a){a.st=b.dataset.al;renderDgid()}});
+const card=()=>{const q=$('q').value.trim().toLowerCase();if(!q){$('card').innerHTML='';return}
+ const m=DIR.filter(d=>d[0].toLowerCase()===q||nk(d[1])===nk(q));const hits=m.length?m:DIR.filter(d=>d[0].toLowerCase().includes(q)||nk(d[1]).includes(nk(q)));
+ if(hits.length!==1){$('card').innerHTML='<p class="note" style="margin-top:12px">'+(hits.length?hits.length+' contribuables correspondent. Précisez le nom.':'Aucun contribuable trouvé.')+'</p>';return}
+ const [name,nin]=hits[0],lm=LASTM[nin]||[0,0],gap=lm[0]-lm[1];
+ const mineD=db.filter(x=>x.sn===nin||x.cn===nin).slice().reverse();const emi=mineD.filter(x=>x.sn===nin&&x.st!=='ko');
+ const al=alerts.filter(a=>a.who===nin&&a.st!=='clos').length;
+ $('card').innerHTML='<div class="pan"><h3>'+esc(name)+'</h3><dl class="kv"><dt>NINEA</dt><dd>'+esc(nin)+'</dd><dt>Factures émises aujourd\'hui</dt><dd>'+emi.length+', TVA '+F(emi.reduce((a,x)=>a+x.tva,0))+'</dd><dt>TVA facturée le mois dernier</dt><dd>'+F(lm[0])+'</dd><dt>TVA déclarée dans SENTAX</dt><dd>'+F(lm[1])+'</dd><dt>Écart</dt><dd'+(gap>0?' class="gap"':'')+'>'+(gap>0?F(gap)+' non déclarés':'Aucun')+'</dd><dt>Alertes</dt><dd>'+(al||'Aucune')+'</dd></dl>'+(mineD.length?'<div class="scroll" style="margin-top:12px"><table class="stack"><thead><tr><th>N° fiscal</th><th>Sens</th><th>Autre partie</th><th class="n">TVA</th><th>Statut</th></tr></thead><tbody>'+mineD.slice(0,6).map(x=>'<tr><td class="nw">'+esc(x.no||'Aucun')+'</td><td>'+(x.sn===nin?'Émise':'Reçue')+'</td><td>'+esc(x.sn===nin?x.c:x.s)+'</td><td class="n">'+F(x.tva)+'</td><td>'+stD(x)+'</td></tr>').join('')+'</tbody></table></div>':'')+'</div>'};
+$('q').addEventListener('input',card);
 
+/* ---------- validation automatique ---------- */
 $('inv').addEventListener('submit',async e=>{e.preventDefault();const v=read(),go=$('go');go.disabled=true;[0,1,2,3].forEach(i=>mark(i,''));
  const P=pts();await move([P.a,P.b],'var(--blue)',700);
- const fail=(i,why,fix)=>{mark(i,'ko');db.push({no:'',s:v.s.name,c:v.cname||'Client inconnu',ht:v.ht,tva:0,ttc:v.ttc,h:curH,st:'ko'});render();$('out').innerHTML='<div class="cert rej"><span class="stamp">Rejetée</span><h3>La facture n\'a pas été certifiée</h3><p>'+esc(why)+'</p><p><b>À corriger :</b> '+esc(fix)+'</p><p class="note">Le vendeur reçoit ce motif immédiatement. Sans certification, la facture ne peut pas être envoyée au client.</p></div>';go.disabled=false};
+ const rej=num=>{db.push({no:'',sn:v.s.nin,s:v.s.name,cn:v.cnin,c:v.cname||'Client inconnu',num:num||'Sans numéro',ht:v.ht,tva:0,ttc:v.ttc,h:curH,st:'ko'});renderEnt();renderDgid()};
+ const fail=(i,why,fix)=>{mark(i,'ko');rej(v.num);$('out').innerHTML='<div class="cert rej"><span class="stamp">Rejetée automatiquement</span><h3>La facture n\'a pas été certifiée</h3><p>'+esc(why)+'</p><p><b>À corriger :</b> '+esc(fix)+'</p><p class="note">Le vendeur reçoit ce motif immédiatement. Sans certification, la facture ne peut pas être envoyée au client.</p></div>';go.disabled=false};
  await wait(350);
+ const known=DIR.find(d=>d[0].toLowerCase()===v.cname.toLowerCase());
  if(!NINEA_RE.test(v.cnin)||!v.cname){fail(0,'Le NINEA du client « '+(v.cnin||'vide')+' » n\'a pas un format valide ou ne figure pas au répertoire des entreprises.','vérifier le NINEA auprès du client, puis émettre à nouveau.');return}
+ if(known&&nk(known[1])!==nk(v.cnin)){fail(0,'Le NINEA '+v.cnin+' ne correspond pas à '+known[0]+' dans le répertoire des entreprises.','reprendre le NINEA exact du client.');return}
+ if(nk(v.cnin)===nk(v.s.nin)){fail(0,'Le client et le vendeur ont le même NINEA.','indiquer le NINEA du client.');return}
  mark(0,'ok');await wait(350);
- if(v.ht<=0||v.rows.some(r=>!r.d)){fail(1,'Le montant hors taxes est nul ou une ligne n\'a pas de désignation.','compléter chaque ligne avec une désignation, une quantité et un prix.');return}
+ if(v.ht<=0||v.rows.some(r=>!r.d||r.q<=0)){fail(1,'Le montant hors taxes est nul ou une ligne est incomplète.','compléter chaque ligne avec une désignation, une quantité et un prix.');return}
  mark(1,'ok');await wait(350);
+ if(!v.num){fail(2,'La facture n\'a pas de numéro.','donner un numéro unique à la facture.');return}
  const key=v.s.nin+'|'+v.num;
  if(used.has(key)){fail(2,'Le numéro '+v.num+' a déjà été utilisé par '+v.s.name+' pour une facture certifiée.','donner un nouveau numéro à cette facture, ou émettre un avoir si la première facture est annulée.');return}
  mark(2,'ok');await wait(450);
  const risky=v.ht<THRESH&&v.ht>THRESH*.95;mark(3,risky?'warn':'ok');
- used.add(key);const no=fiscalNo(),ts=new Date(),sig=fnv(no+v.s.nin+v.ttc)+fnv(v.cnin+no+ts.getTime());
- const rec={no,s:v.s.name,c:v.cname,ht:v.ht,tva:v.tva,ttc:v.ttc,h:curH,st:risky?'w':'ok'};db.push(rec);
- if(risky)alerts.unshift({hi:true,t:'Montant juste sous un seuil',d:v.s.name+' facture '+F(v.ht)+' hors taxes à '+v.cname+', à moins de 5 % du seuil de 10 millions. La facture est certifiée mais signalée pour contrôle.'});
- await Promise.all([move([P.b,P.c],'var(--blue)',600)]);await move([P.b,P.k,P.d],'var(--amb)',600);render();
+ used.add(key);const mnum=/^F-2026-(\d+)$/.exec(v.num);if(mnum)next[v.s.nin]=Math.max(next[v.s.nin],+mnum[1]+1);
+ const no=fiscalNo(),ts=new Date(),sig=fnv(no+v.s.nin+v.ttc)+fnv(v.cnin+no+ts.getTime());
+ const cnin=known?known[1]:v.cnin,isSeller=SELLERS.some(x=>x.nin===cnin);
+ const acc=isSeller&&!auto[cnin]?'pending':'auto';
+ db.push({no,sn:v.s.nin,s:v.s.name,cn:cnin,c:known?known[0]:v.cname,num:v.num,ht:v.ht,tva:v.tva,ttc:v.ttc,h:curH,st:risky?'w':'ok',acc});
+ if(risky)addAlert(true,'Montant juste sous un seuil',v.s.name+' facture '+F(v.ht)+' hors taxes à '+v.cname+', à moins de 5 % du seuil de 10 millions.',cnin);
+ await move([P.b,P.c],'var(--blue)',600);await move([P.b,P.k,P.d],'var(--amb)',600);renderEnt();renderDgid();
  const t=ts.toLocaleString('fr-FR',{dateStyle:'short',timeStyle:'medium'});
- $('out').innerHTML='<div class="cert"><span class="stamp">'+(risky?'Certifiée, signalée pour contrôle':'Certifiée')+'</span><div class="ch"><div><h3>'+esc(v.s.name)+'</h3><dl class="kv"><dt>N° fiscal</dt><dd>'+no+'</dd><dt>N° vendeur</dt><dd>'+esc(v.num)+'</dd><dt>NINEA vendeur</dt><dd>'+esc(v.s.nin)+'</dd><dt>Client</dt><dd>'+esc(v.cname)+', '+esc(v.cnin)+'</dd><dt>Hors taxes</dt><dd>'+F(v.ht)+'</dd><dt>TVA</dt><dd>'+F(v.tva)+'</dd><dt>Total TTC</dt><dd>'+F(v.ttc)+'</dd><dt>Certifiée le</dt><dd>'+esc(t)+'</dd><dt>Signature</dt><dd>'+sig+'</dd></dl></div><div class="qr" aria-label="QR code de vérification">'+qrSvg('SN-FNE|'+no+'|'+v.s.nin+'|'+Math.round(v.ttc)+'|'+sig)+'</div></div><p class="note" style="margin:12px 0 0">Le client scanne le QR code pour vérifier la facture auprès de la plateforme. Signature de démonstration.</p></div>';
+ const checks=['NINEA du vendeur et du client vérifiés','TVA recalculée : '+F(v.tva),'Numéro '+v.num+' unique pour ce vendeur',risky?'Analyse de risque : signalée à la DGID':'Analyse de risque : aucun signal'];
+ $('out').innerHTML='<div class="cert"><span class="stamp">Validée automatiquement</span><div class="ch"><div><h3>'+esc(v.s.name)+'</h3><dl class="kv"><dt>N° fiscal</dt><dd>'+no+'</dd><dt>N° vendeur</dt><dd>'+esc(v.num)+'</dd><dt>NINEA vendeur</dt><dd>'+esc(v.s.nin)+'</dd><dt>Client</dt><dd>'+esc(v.cname)+', '+esc(v.cnin)+'</dd><dt>Hors taxes</dt><dd>'+F(v.ht)+'</dd><dt>TVA</dt><dd>'+F(v.tva)+'</dd><dt>Total TTC</dt><dd>'+F(v.ttc)+'</dd><dt>Certifiée le</dt><dd>'+esc(t)+'</dd><dt>Signature</dt><dd>'+sig+'</dd></dl></div><div class="qr" aria-label="QR code de vérification">'+qrSvg('SN-FNE|'+no+'|'+v.s.nin+'|'+Math.round(v.ttc)+'|'+sig)+'</div></div><ul class="ok-list">'+checks.map(c=>'<li>'+esc(c)+'</li>').join('')+'</ul><p class="note" style="margin:8px 0 0">Aucun agent n\'est intervenu. La TVA de cette facture s\'ajoute à la déclaration pré-remplie pour SENTAX.'+(risky?' Le signalement est visible dans le compte DGID, pas par le vendeur.':'')+(acc==='pending'?' Le client doit accepter la facture dans son compte.':'')+'</p></div>';
  go.disabled=false});
+
+/* ---------- démarrage ---------- */
+apply('ok');renderEnt();renderDgid();views();
 }
 </script>
 </body>
