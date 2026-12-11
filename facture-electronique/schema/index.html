@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Parcours d'une facture client</title>
+<meta name="claude:search" content="Schéma du parcours d'une facture client sur une plateforme nationale de facture électronique au Sénégal : émission par le vendeur, contrôle automatique, certification avec numéro fiscal et QR code, réception et acceptation par le client, déclaration de TVA pré-remplie transmise à SENTAX, alertes pour la DGID. Prototype non officiel.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0e1116);--ink:light-dark(#0e1116,#eef1f5);--mut:light-dark(#566070,#9aa3b2);--rule:light-dark(#e2e5ea,#272c35);--pan:light-dark(#f5f6f8,#161a21);--blue:light-dark(#0a5cff,#4d8bff);--amb:#e0a000;--red:light-dark(#e6261f,#ff5a52)}
+*{box-sizing:border-box;min-width:0}html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Figtree,system-ui,sans-serif}
+.in{max-width:1240px;margin:0 auto;padding:clamp(24px,4vw,48px) max(5vw,16px)}
+h1{font-size:clamp(30px,4.5vw,44px);font-weight:800;letter-spacing:-.02em;line-height:1.05;margin:0 0 12px}
+h2{font-size:24px;font-weight:800;margin:36px 0 12px}
+p{max-width:70ch;margin:0 0 12px}.note{font-size:13px;color:var(--mut)}
+figure{margin:24px 0 0}.wrap{overflow-x:auto;border:1px solid var(--rule);border-radius:12px}
+svg{display:block;width:100%;min-width:960px;height:auto}
+figcaption{font-size:14px;color:var(--mut);margin-top:10px;max-width:80ch}
+ol.steps{padding-left:22px;display:grid;gap:10px;max-width:80ch}ol.steps b{font-weight:800}
+table{border-collapse:collapse;width:100%;font-size:15px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}th{font-size:13px;color:var(--mut)}
+.scroll{overflow-x:auto}
+</style>
+</head>
+<body>
+<main class="in">
+<h1>Parcours d'une facture client</h1>
+<p>Le vendeur émet sa facture sur la plateforme nationale. Elle est contrôlée et certifiée en moins d'une seconde, puis transmise au client. À la fin du mois, la TVA des deux entreprises part dans SENTAX sans nouvelle saisie.</p>
+<p class="note">Schéma d'un prototype non officiel, proposé au ministère des Finances et du Budget.</p>
+
+<figure>
+<div class="wrap">
+<svg viewBox="0 0 1340 560" role="img" aria-label="Parcours d'une facture : le vendeur émet, la plateforme contrôle et certifie, le client reçoit et accepte, puis la TVA du mois est transmise à SENTAX ; les rejets reviennent au vendeur et les risques sont signalés à la DGID.">
+<defs>
+<marker id="ab" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--blue)"/></marker>
+<marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--red)"/></marker>
+<marker id="aa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="var(--amb)"/></marker>
+</defs>
+<g font-family="Figtree, system-ui, sans-serif">
+<!-- couloirs -->
+<g fill="var(--pan)"><rect x="0" y="0" width="1340" height="140"/><rect x="0" y="280" width="1340" height="140"/></g>
+<g stroke="var(--rule)"><line x1="0" x2="1340" y1="140" y2="140"/><line x1="0" x2="1340" y1="280" y2="280"/><line x1="0" x2="1340" y1="420" y2="420"/><line x1="150" x2="150" y1="0" y2="560"/></g>
+<g font-size="15" font-weight="800" fill="currentColor"><text x="16" y="75">Vendeur</text><text x="16" y="205">Plateforme</text><text x="16" y="223">nationale</text><text x="16" y="355">Client</text><text x="16" y="485">SENTAX</text><text x="16" y="503">et DGID</text></g>
+
+<!-- flèches -->
+<g fill="none" stroke-width="2.5">
+<polyline points="240,98 240,210 363,210" stroke="var(--blue)" marker-end="url(#ab)"/>
+<line x1="515" y1="210" x2="563" y2="210" stroke="var(--blue)" marker-end="url(#ab)"/>
+<line x1="440" y1="182" x2="440" y2="102" stroke="var(--red)" marker-end="url(#ar)"/>
+<polyline points="715,210 840,210 840,318" stroke="var(--blue)" marker-end="url(#ab)"/>
+<line x1="640" y1="238" x2="640" y2="458" stroke="var(--amb)" stroke-dasharray="7 6" marker-end="url(#aa)"/>
+<line x1="915" y1="350" x2="963" y2="350" stroke="var(--blue)" marker-end="url(#ab)"/>
+<polyline points="1115,350 1140,350 1140,210 1161,210" stroke="var(--blue)" marker-end="url(#ab)"/>
+<line x1="1040" y1="322" x2="1040" y2="102" stroke="var(--red)" stroke-dasharray="7 6" marker-end="url(#ar)"/>
+<line x1="1240" y1="238" x2="1240" y2="458" stroke="var(--amb)" stroke-width="3" marker-end="url(#aa)"/>
+</g>
+<g font-size="12" fill="var(--mut)">
+<text x="248" y="160">soumet</text>
+<text x="448" y="160" fill="var(--red)">non conforme</text>
+<text x="539" y="172" text-anchor="middle">conforme</text>
+<text x="778" y="200" text-anchor="middle">transmise</text>
+<text x="648" y="300">si risque</text>
+<text x="1048" y="160" fill="var(--red)">contestée</text>
+<text x="1146" y="290">acceptée</text>
+<text x="1248" y="300">fin du mois</text>
+</g>
+
+<!-- étapes -->
+<g font-size="14">
+<g><rect x="165" y="42" width="150" height="56" rx="8" fill="var(--bg)" stroke="var(--blue)" stroke-width="2"/><text x="240" y="65" text-anchor="middle" font-weight="800" fill="currentColor">1. Émet la facture</text><text x="240" y="84" text-anchor="middle" font-size="12" fill="var(--mut)">écran ou logiciel</text></g>
+<g><rect x="365" y="42" width="150" height="56" rx="8" fill="var(--bg)" stroke="var(--red)" stroke-width="2"/><text x="440" y="65" text-anchor="middle" font-weight="800" fill="currentColor">Rejet</text><text x="440" y="84" text-anchor="middle" font-size="12" fill="var(--mut)">motif et correction</text></g>
+<g><rect x="965" y="42" width="150" height="56" rx="8" fill="var(--bg)" stroke="var(--red)" stroke-width="2" stroke-dasharray="7 6"/><text x="1040" y="65" text-anchor="middle" font-weight="800" fill="currentColor">Émet un avoir</text><text x="1040" y="84" text-anchor="middle" font-size="12" fill="var(--mut)">ou corrige</text></g>
+<g><rect x="365" y="182" width="150" height="56" rx="8" fill="var(--bg)" stroke="currentColor" stroke-width="2"/><text x="440" y="205" text-anchor="middle" font-weight="800" fill="currentColor">2. Contrôle auto</text><text x="440" y="224" text-anchor="middle" font-size="12" fill="var(--mut)">NINEA, TVA, doublon</text></g>
+<g><rect x="565" y="182" width="150" height="56" rx="8" fill="var(--bg)" stroke="currentColor" stroke-width="2"/><text x="640" y="205" text-anchor="middle" font-weight="800" fill="currentColor">3. Certifie</text><text x="640" y="224" text-anchor="middle" font-size="12" fill="var(--mut)">n° fiscal, QR, signature</text></g>
+<g><rect x="1165" y="182" width="150" height="56" rx="8" fill="var(--bg)" stroke="currentColor" stroke-width="2"/><text x="1240" y="205" text-anchor="middle" font-weight="800" fill="currentColor">6. Calcule la TVA</text><text x="1240" y="224" text-anchor="middle" font-size="12" fill="var(--mut)">collectée et déductible</text></g>
+<g><rect x="765" y="322" width="150" height="56" rx="8" fill="var(--bg)" stroke="var(--blue)" stroke-width="2"/><text x="840" y="345" text-anchor="middle" font-weight="800" fill="currentColor">4. Reçoit</text><text x="840" y="364" text-anchor="middle" font-size="12" fill="var(--mut)">vérifie le QR code</text></g>
+<g><rect x="965" y="322" width="150" height="56" rx="8" fill="var(--bg)" stroke="var(--blue)" stroke-width="2"/><text x="1040" y="345" text-anchor="middle" font-weight="800" fill="currentColor">5. Accepte</text><text x="1040" y="364" text-anchor="middle" font-size="12" fill="var(--mut)">auto ou à la main</text></g>
+<g><rect x="565" y="462" width="150" height="56" rx="8" fill="var(--bg)" stroke="var(--amb)" stroke-width="2" stroke-dasharray="7 6"/><text x="640" y="485" text-anchor="middle" font-weight="800" fill="currentColor">Alerte DGID</text><text x="640" y="504" text-anchor="middle" font-size="12" fill="var(--mut)">contrôle possible</text></g>
+<g><rect x="1165" y="462" width="150" height="56" rx="8" fill="var(--bg)" stroke="var(--amb)" stroke-width="2"/><text x="1240" y="485" text-anchor="middle" font-weight="800" fill="currentColor">7. SENTAX</text><text x="1240" y="504" text-anchor="middle" font-size="12" fill="var(--mut)">déclaration, paiement</text></g>
+</g>
+</g>
+</svg>
+</div>
+<figcaption>Le trait bleu suit la facture, du vendeur au client. Le trait rouge montre les retours vers le vendeur : rejet par la plateforme ou contestation par le client. Le trait orange montre ce qui part vers l'administration : les alertes pour la DGID et la TVA du mois pour SENTAX.</figcaption>
+</figure>
+
+<h2>Les étapes</h2>
+<ol class="steps">
+<li><b>Le vendeur émet la facture.</b> Il la saisit à l'écran ou son logiciel de gestion l'envoie seul. Il indique le client, son NINEA, les lignes et la TVA.</li>
+<li><b>La plateforme contrôle automatiquement.</b> Elle vérifie le NINEA du vendeur et du client, recalcule la TVA, s'assure que le numéro n'a jamais servi et analyse le risque. Si un contrôle échoue, la facture est rejetée et le vendeur reçoit le motif avec la correction à faire.</li>
+<li><b>La plateforme certifie la facture.</b> Elle lui donne un numéro fiscal, un QR code et une signature. Le vendeur garde une copie certifiée. Si l'analyse de risque a repéré quelque chose, la facture est certifiée quand même et la DGID reçoit une alerte.</li>
+<li><b>Le client reçoit la facture.</b> Elle arrive dans son compte. N'importe qui peut scanner le QR code pour vérifier qu'elle est authentique.</li>
+<li><b>Le client accepte ou conteste.</b> L'acceptation peut être automatique. Une facture acceptée ouvre le droit à déduire la TVA. Une facture contestée revient au vendeur, qui émet un avoir ou la corrige.</li>
+<li><b>La plateforme calcule la TVA du mois.</b> TVA collectée pour le vendeur, TVA déductible pour le client, à partir des factures certifiées et acceptées.</li>
+<li><b>La déclaration part dans SENTAX.</b> Chaque entreprise vérifie sa déclaration pré-remplie et la dépose dans la plateforme, qui la transmet à SENTAX. Le paiement suit le même chemin.</li>
+</ol>
+
+<h2>Ce que chacun voit</h2>
+<div class="scroll"><table>
+<thead><tr><th>Acteur</th><th>Ce qu'il voit</th><th>Ce qu'il fait</th></tr></thead>
+<tbody>
+<tr><td>Vendeur</td><td>Ses factures émises, leur statut, le motif d'un rejet</td><td>Émet, corrige, émet un avoir, déclare la TVA collectée</td></tr>
+<tr><td>Client</td><td>Ses factures reçues, avec le QR code de vérification</td><td>Accepte ou conteste, déclare la TVA déductible</td></tr>
+<tr><td>DGID</td><td>Toutes les factures en temps réel, les alertes, l'écart entre TVA facturée et déclarée</td><td>Traite les alertes, ouvre un contrôle</td></tr>
+<tr><td>SENTAX</td><td>Les déclarations et les paiements</td><td>Enregistre, comme registre officiel</td></tr>
+</tbody></table></div>
+<p class="note" style="margin-top:16px">Prototype non officiel. Les règles définitives dépendront des textes d'application de l'article 447 du Code général des impôts et de l'ouverture d'une interface technique sur SENTAX.</p>
+</main>
+</body>
+</html>
