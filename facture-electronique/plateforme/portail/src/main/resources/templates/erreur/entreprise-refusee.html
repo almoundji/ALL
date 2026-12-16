@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cadre :: tete('Accès refusé')}"></head>
+<body>
+<header th:replace="~{fragments/cadre :: entete}"></header>
+<main>
+  <h1>Accès refusé</h1>
+  <div class="message erreur" role="alert" th:text="${motif}">Motif</div>
+  <p>Si vous pensez que c'est une erreur, contactez votre centre des impôts avec votre NINEA. La tentative a été inscrite au journal d'audit.</p>
+  <p><a th:href="@{/aide/connexion}">Lire l'aide sur la connexion</a></p>
+</main>
+<footer th:replace="~{fragments/cadre :: pied}"></footer>
+</body>
+</html>

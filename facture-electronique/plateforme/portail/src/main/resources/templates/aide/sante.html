@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cadre :: tete(${titre})}"></head>
+<body>
+<header th:replace="~{fragments/cadre :: entete}"></header>
+<main>
+  <div class="fil"><a th:href="@{/aide}">Aide</a> › <span th:text="${titre}">sujet</span></div>
+  <div class="aide">
+    <nav th:replace="~{aide/sommaire :: navigation}"></nav>
+    <article>
+      <h1 th:text="${titre}">Titre</h1>
+      <p>L'écran Santé répond à une question : la plateforme fonctionne-t-elle bien, maintenant et sur le mois ?</p>
+      <h2>Les trois indicateurs du portail</h2>
+      <ul>
+        <li><strong>Temps de réponse, 95 % des requêtes</strong> : 95 requêtes sur 100 sont servies en moins de ce temps. Objectif : moins d'une seconde.</li>
+        <li><strong>Requêtes par minute</strong> : la charge actuelle.</li>
+        <li><strong>Réponses en erreur serveur</strong> : la part des réponses 5xx. Elle doit rester proche de zéro.</li>
+      </ul>
+      <h2>Disponibilité par service</h2>
+      <p>Prometheus interroge chaque service toutes les 15 secondes. La disponibilité est la part des relevés où le service a répondu. L'objectif du contrat est 99,9 % par mois, soit 43 minutes d'arrêt au plus.</p>
+      <p>Quand un service ne répond plus pendant une minute, l'alerte part par SMS à l'astreinte. Voir <a href="/aide/incidents">Incidents</a>.</p>
+    </article>
+  </div>
+</main>
+<footer th:replace="~{fragments/cadre :: pied}"></footer>
+</body>
+</html>

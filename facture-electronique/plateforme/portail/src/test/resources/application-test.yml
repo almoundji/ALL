@@ -1,0 +1,6 @@
+# Les composants de supervision sont injoignables pendant les tests unitaires : les écrans doivent le dire.
+plateforme:
+  prometheus-url: http://127.0.0.1:9
+  alertmanager-url: http://127.0.0.1:9
+  agents-url: http://127.0.0.1:9
+  jeton-interne: jeton-de-test

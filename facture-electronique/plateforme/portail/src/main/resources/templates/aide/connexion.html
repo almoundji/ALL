@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cadre :: tete(${titre})}"></head>
+<body>
+<header th:replace="~{fragments/cadre :: entete}"></header>
+<main>
+  <div class="fil"><a th:href="@{/aide}">Aide</a> › <span th:text="${titre}">sujet</span></div>
+  <div class="aide">
+    <nav th:replace="~{aide/sommaire :: navigation}"></nav>
+    <article>
+      <h1 th:text="${titre}">Titre</h1>
+      <h2>Vous êtes une entreprise</h2>
+      <ol>
+        <li>Sur la page d'accueil, choisissez « Se connecter avec mes identifiants SENTAX ».</li>
+        <li>Vous arrivez sur la page de connexion de SENTAX. Saisissez les identifiants que vous utilisez déjà pour vos déclarations.</li>
+        <li>SENTAX transmet votre NINEA à la plateforme. Vous n'avez rien à saisir et aucun nouveau mot de passe à créer.</li>
+      </ol>
+      <p>La plateforme ne voit jamais votre mot de passe SENTAX : elle reçoit seulement une confirmation signée de votre identité.</p>
+      <h2>Vous êtes agent de la DGID</h2>
+      <p>Choisissez « Se connecter avec mon compte professionnel ». Les tuiles affichées dépendent de votre rôle : agent, chef de brigade, superviseur ou exploitant.</p>
+      <h2>Si la connexion échoue</h2>
+      <ul>
+        <li><strong>NINEA inconnu</strong> : votre NINEA n'est pas encore au répertoire. Contactez votre centre des impôts.</li>
+        <li><strong>Entreprise radiée</strong> : l'accès est fermé. Contactez votre centre des impôts.</li>
+        <li><strong>Compte bloqué</strong> : après cinq essais manqués, le compte est bloqué quelques minutes. Attendez, puis réessayez.</li>
+      </ul>
+      <p>Chaque connexion, réussie ou non, est inscrite au journal d'audit.</p>
+    </article>
+  </div>
+</main>
+<footer th:replace="~{fragments/cadre :: pied}"></footer>
+</body>
+</html>

@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: plateforme
+    folder: Plateforme de facture électronique
+    type: file
+    options:
+      path: /etc/grafana/provisioning/dashboards

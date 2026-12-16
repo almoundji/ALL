@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cadre :: tete('Accueil')}"></head>
+<body>
+<header th:replace="~{fragments/cadre :: entete}"></header>
+<main>
+  <h1 th:text="'Bonjour ' + ${utilisateur.nom}">Bonjour</h1>
+  <div class="message attention" th:if="${entreprise != null and entreprise.suspendu()}" role="status">
+    Votre entreprise est suspendue par la DGID. Vous pouvez consulter vos factures, mais pas en émettre.
+  </div>
+  <p class="chapeau">Les tuiles grisées arrivent aux prochains sprints ; leur numéro de sprint est indiqué.</p>
+  <section th:each="g : ${groupes}" th:attr="aria-labelledby='groupe-' + ${g.espace}">
+    <h2 th:id="'groupe-' + ${g.espace}" th:text="${g.titre}">Groupe</h2>
+    <div class="tuiles">
+      <th:block th:each="t : ${g.tuiles}">
+        <a th:if="${t.disponible()}" class="tuile" th:id="'tuile-' + ${t.id}" th:href="@{${t.lien}}">
+          <span class="titre" th:text="${t.titre}">Titre</span>
+          <span class="description" th:text="${t.description}">Description</span>
+          <span class="bas"><svg aria-hidden="true"><use th:attr="href=@{/img/icones.svg} + '#' + ${t.icone}"/></svg></span>
+        </a>
+        <div th:unless="${t.disponible()}" class="tuile inactive" th:id="'tuile-' + ${t.id}" aria-disabled="true">
+          <span class="titre" th:text="${t.titre}">Titre</span>
+          <span class="description" th:text="${t.description}">Description</span>
+          <span class="note" th:if="${t.note != null}" th:text="${t.note}">Note</span>
+          <span class="bas">
+            <svg aria-hidden="true"><use th:attr="href=@{/img/icones.svg} + '#' + ${t.icone}"/></svg>
+            <span class="badge" th:unless="${t.bloquee}" th:text="'Sprint ' + ${t.sprint}">Sprint</span>
+          </span>
+        </div>
+      </th:block>
+    </div>
+  </section>
+</main>
+<footer th:replace="~{fragments/cadre :: pied}"></footer>
+</body>
+</html>

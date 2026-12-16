@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cadre :: tete(${titre})}"></head>
+<body>
+<header th:replace="~{fragments/cadre :: entete}"></header>
+<main>
+  <div class="fil"><a th:href="@{/aide}">Aide</a> › <span th:text="${titre}">sujet</span></div>
+  <div class="aide">
+    <nav th:replace="~{aide/sommaire :: navigation}"></nav>
+    <article>
+      <h1 th:text="${titre}">Titre</h1>
+      <p>Quatre agents IA sont prévus ; deux sont en service depuis le Sprint 1.</p>
+      <table>
+        <thead><tr><th>Agent</th><th>Mission</th><th>Qui valide</th><th>En service</th></tr></thead>
+        <tbody>
+          <tr><td>Cyber</td><td>Analyse les connexions, repère les comportements anormaux, propose des blocages</td><td>Responsable sécurité</td><td>Sprint 1</td></tr>
+          <tr><td>DevOps</td><td>Reçoit les alertes, prévient l'astreinte par SMS, rédige les comptes rendus d'incident</td><td>Astreinte</td><td>Sprint 1</td></tr>
+          <tr><td>AMOA</td><td>Rédige les user stories, met l'aide à jour</td><td>Product Owner</td><td>Sprint 0</td></tr>
+          <tr><td>Cabinet du ministre</td><td>Note d'une page chaque lundi, chiffres agrégés uniquement</td><td>Directeur de cabinet</td><td>Sprint 3</td></tr>
+        </tbody>
+      </table>
+      <p>Au Sprint 1, les agents Cyber et DevOps appliquent des règles écrites et testées. Les modèles d'IA s'y ajouteront pour la détection de la fraude (Sprint 8), toujours avec une décision humaine.</p>
+    </article>
+  </div>
+</main>
+<footer th:replace="~{fragments/cadre :: pied}"></footer>
+</body>
+</html>

@@ -1,0 +1,81 @@
+/* Portail — Sprint 1. Principes Fiori (rôle, simplicité, cohérence) avec une identité visuelle propre. */
+:root {
+  --fond: #f4f6f8; --surface: #ffffff; --texte: #1d2a33; --discret: #5b6b77; --ligne: #d9e0e5;
+  --marque: #0b4f6c; --marque-clair: #e6f0f4; --accent: #1a7f5a; --attention: #a15c00; --critique: #b42318;
+  --rayon: 14px; --ombre: 0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.10);
+}
+* { box-sizing: border-box; }
+html { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--texte); background: var(--fond); }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+a { color: var(--marque); }
+a:focus-visible, button:focus-visible { outline: 3px solid #f2b705; outline-offset: 2px; }
+
+.bandeau-proto { background: #fff4d6; color: #5c4400; font-size: .85rem; padding: .4rem 1rem; text-align: center; border-bottom: 1px solid #f0d58a; }
+.barre { background: var(--marque); color: #fff; display: flex; align-items: center; gap: 1rem; padding: .6rem 1.25rem; flex-wrap: wrap; }
+.barre a { color: #fff; text-decoration: none; }
+.barre .nom-appli { font-weight: 650; font-size: 1.05rem; margin-right: auto; }
+.barre .personne { font-size: .9rem; opacity: .95; }
+.barre .personne small { display: block; opacity: .8; }
+.barre .lien-aide { border: 1px solid rgba(255,255,255,.6); border-radius: 999px; padding: .3rem .8rem; font-size: .9rem; }
+.barre form { margin: 0; }
+.barre button { background: transparent; color: #fff; border: 0; font: inherit; font-size: .9rem; cursor: pointer; text-decoration: underline; }
+
+main { width: 100%; max-width: 1180px; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; flex: 1; }
+h1 { font-size: 1.5rem; margin: .2rem 0 1rem; }
+h2 { font-size: 1.1rem; margin: 2rem 0 .8rem; color: var(--discret); font-weight: 600; }
+p.chapeau { color: var(--discret); margin-top: -.4rem; max-width: 70ch; }
+.fil { font-size: .85rem; margin-bottom: .5rem; color: var(--discret); }
+
+.tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(176px, 1fr)); gap: 1rem; }
+.tuile { background: var(--surface); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 1rem; min-height: 176px;
+         display: flex; flex-direction: column; text-decoration: none; color: var(--texte); border: 1px solid transparent; }
+a.tuile:hover { border-color: var(--marque); }
+.tuile .titre { font-weight: 650; font-size: 1rem; }
+.tuile .description { color: var(--discret); font-size: .85rem; margin-top: .3rem; }
+.tuile .bas { margin-top: auto; display: flex; align-items: flex-end; justify-content: space-between; gap: .5rem; }
+.tuile svg { width: 34px; height: 34px; color: var(--marque); }
+.tuile.inactive { background: #fbfcfd; color: var(--discret); box-shadow: none; border: 1px dashed var(--ligne); }
+.tuile.inactive svg { color: #9aa8b2; }
+.badge { font-size: .75rem; border-radius: 999px; padding: .15rem .55rem; background: var(--marque-clair); color: var(--marque); white-space: nowrap; }
+.badge.ok { background: #e3f4ec; color: var(--accent); }
+.badge.attention { background: #fdf0dc; color: var(--attention); }
+.badge.critique { background: #fde7e5; color: var(--critique); }
+.note { font-size: .8rem; color: var(--critique); margin-top: .4rem; }
+
+.cartes { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; }
+.carte { background: var(--surface); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 1.25rem; }
+.carte h2 { margin-top: 0; color: var(--texte); }
+.bouton { display: inline-block; background: var(--marque); color: #fff; text-decoration: none; border: 0; border-radius: 10px;
+          padding: .65rem 1.1rem; font: inherit; font-weight: 600; cursor: pointer; }
+.bouton.secondaire { background: var(--surface); color: var(--marque); border: 1px solid var(--marque); }
+.bouton.petit { padding: .35rem .7rem; font-size: .85rem; }
+.message { background: var(--marque-clair); border-left: 4px solid var(--marque); padding: .7rem 1rem; border-radius: 6px; margin-bottom: 1rem; }
+.message.erreur { background: #fde7e5; border-color: var(--critique); }
+.message.attention { background: #fdf0dc; border-color: var(--attention); }
+
+table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: var(--rayon); overflow: hidden; box-shadow: var(--ombre); }
+th, td { text-align: left; padding: .6rem .8rem; border-bottom: 1px solid var(--ligne); font-size: .9rem; vertical-align: top; }
+th { background: #eef2f5; font-weight: 600; color: var(--discret); }
+td.nombre, th.nombre { text-align: right; font-variant-numeric: tabular-nums; }
+.tableau-defilant { overflow-x: auto; }
+.indicateurs { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 1rem; }
+.indicateur { background: var(--surface); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 1rem; }
+.indicateur .valeur { font-size: 1.6rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+.indicateur .libelle { color: var(--discret); font-size: .85rem; }
+pre.compte-rendu { white-space: pre-wrap; background: #f8fafb; border: 1px solid var(--ligne); border-radius: 8px; padding: .8rem; font-size: .85rem; }
+details summary { cursor: pointer; color: var(--marque); }
+
+.aide { display: grid; grid-template-columns: 240px 1fr; gap: 1.5rem; }
+.aide nav ul { list-style: none; padding: 0; margin: 0; }
+.aide nav a { display: block; padding: .45rem .6rem; border-radius: 8px; text-decoration: none; }
+.aide nav a[aria-current="page"] { background: var(--marque-clair); font-weight: 600; }
+.aide article { background: var(--surface); border-radius: var(--rayon); box-shadow: var(--ombre); padding: 1.25rem 1.5rem; max-width: 75ch; }
+.aide article h2 { color: var(--texte); }
+footer { color: var(--discret); font-size: .8rem; text-align: center; padding: 1rem; }
+
+@media (max-width: 720px) {
+  .aide { grid-template-columns: 1fr; }
+  .barre .personne { width: 100%; order: 3; }
+  .tuiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .tuile { min-height: 150px; }
+}

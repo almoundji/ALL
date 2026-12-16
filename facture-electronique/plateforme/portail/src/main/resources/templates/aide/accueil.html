@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cadre :: tete(${titre})}"></head>
+<body>
+<header th:replace="~{fragments/cadre :: entete}"></header>
+<main>
+  <div class="fil"><a th:href="@{/aide}">Aide</a> › <span th:text="${titre}">sujet</span></div>
+  <div class="aide">
+    <nav th:replace="~{aide/sommaire :: navigation}"></nav>
+    <article>
+      <h1 th:text="${titre}">Titre</h1>
+      <p>L'écran d'accueil montre une tuile par tâche. Chaque tuile ouvre un seul écran.</p>
+      <ul>
+        <li><strong>Tuile blanche</strong> : l'écran est disponible. Cliquez dessus.</li>
+        <li><strong>Tuile grisée avec « Sprint N »</strong> : l'écran arrive au sprint indiqué. Vous voyez dès maintenant ce que la plateforme va proposer.</li>
+        <li><strong>Tuile grisée avec un message rouge</strong> : l'action est bloquée, par exemple parce que l'entreprise est suspendue.</li>
+      </ul>
+      <h2>Qui voit quoi</h2>
+      <table>
+        <thead><tr><th>Rôle</th><th>Tuiles</th></tr></thead>
+        <tbody>
+          <tr><td>Administrateur d'entreprise</td><td>Émettre, Mes factures, À valider, Déclaration, Crédit de TVA, Aide</td></tr>
+          <tr><td>Comptable d'entreprise</td><td>Les mêmes, sauf Crédit de TVA</td></tr>
+          <tr><td>Lecteur d'entreprise</td><td>Mes factures, Aide</td></tr>
+          <tr><td>Agent de la DGID</td><td>Tableau de bord, Factures, Contribuables, Alertes, Aide</td></tr>
+          <tr><td>Chef de brigade</td><td>Les mêmes, plus Remboursements</td></tr>
+          <tr><td>Superviseur, exploitant</td><td>Santé, Sécurité, Incidents, Agents IA, Échanges SENTAX</td></tr>
+        </tbody>
+      </table>
+    </article>
+  </div>
+</main>
+<footer th:replace="~{fragments/cadre :: pied}"></footer>
+</body>
+</html>

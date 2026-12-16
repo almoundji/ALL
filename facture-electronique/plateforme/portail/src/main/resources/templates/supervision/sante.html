@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cadre :: tete('Santé')}"></head>
+<body>
+<header th:replace="~{fragments/cadre :: entete}"></header>
+<main>
+  <div class="fil"><a th:href="@{/accueil}">Accueil</a> › Supervision › Santé</div>
+  <h1>Santé de la plateforme</h1>
+  <p class="chapeau">Mesures de Prometheus, relevées toutes les 15 secondes. Objectif : disponibilité de 99,9 % par mois, écrans servis en moins d'une seconde.</p>
+  <div class="message erreur" th:unless="${prometheusJoignable}" role="alert">Prometheus ne répond pas : les mesures sont indisponibles. L'alerte « Prometheus injoignable » prévient l'astreinte.</div>
+
+  <h2>Portail, 5 dernières minutes</h2>
+  <div class="indicateurs">
+    <div class="indicateur" id="indicateur-p95">
+      <div class="valeur" th:text="${portail.p95.isPresent()} ? ${#numbers.formatDecimal(portail.p95.get() * 1000, 1, 0)} + ' ms' : '—'">—</div>
+      <div class="libelle">Temps de réponse, 95 % des requêtes</div>
+      <span th:if="${portail.p95.isPresent()}" th:class="${portail.p95.get() <= objectifTempsReponse} ? 'badge ok' : 'badge critique'"
+            th:text="${portail.p95.get() <= objectifTempsReponse} ? 'Dans l’objectif' : 'Au-dessus d’une seconde'">état</span>
+      <span th:unless="${portail.p95.isPresent()}" class="badge">Pas encore de trafic</span>
+    </div>
+    <div class="indicateur">
+      <div class="valeur" th:text="${portail.requetesParMinute.isPresent()} ? ${#numbers.formatDecimal(portail.requetesParMinute.get(), 1, 1)} : '—'">—</div>
+      <div class="libelle">Requêtes par minute</div>
+    </div>
+    <div class="indicateur">
+      <div class="valeur" th:text="${portail.partErreurs.isPresent()} ? ${#numbers.formatDecimal(portail.partErreurs.get() * 100, 1, 2)} + ' %' : '0 %'">0 %</div>
+      <div class="libelle">Réponses en erreur serveur</div>
+    </div>
+  </div>
+
+  <h2>Disponibilité par service</h2>
+  <div class="tableau-defilant">
+  <table id="tableau-services">
+    <thead><tr><th>Service</th><th>État</th><th class="nombre">24 heures</th><th class="nombre">30 jours</th></tr></thead>
+    <tbody>
+      <tr th:each="s : ${services}">
+        <td th:text="${s.service}">service</td>
+        <td><span th:class="${s.enLigne()} ? 'badge ok' : 'badge critique'" th:text="${s.enLigne()} ? 'En ligne' : 'Hors ligne'">état</span></td>
+        <td class="nombre" th:text="${s.dispo24h != null} ? ${#numbers.formatDecimal(s.dispo24h * 100, 1, 2)} + ' %' : '—'">—</td>
+        <td class="nombre">
+          <span th:text="${s.dispo30j != null} ? ${#numbers.formatDecimal(s.dispo30j * 100, 1, 2)} + ' %' : '—'">—</span>
+          <span class="badge attention" th:if="${s.sousObjectif()}">Sous 99,9 %</span>
+        </td>
+      </tr>
+      <tr th:if="${#lists.isEmpty(services)}"><td colspan="4">Aucune mesure pour l'instant.</td></tr>
+    </tbody>
+  </table>
+  </div>
+
+  <h2>Alertes en cours</h2>
+  <p th:if="${alertes == null}" class="message erreur">Alertmanager ne répond pas.</p>
+  <p th:if="${alertes != null and #lists.isEmpty(alertes)}" id="aucune-alerte">Aucune alerte en cours.</p>
+  <table th:if="${alertes != null and !#lists.isEmpty(alertes)}" id="tableau-alertes">
+    <thead><tr><th>Alerte</th><th>Service</th><th>Gravité</th><th>Depuis</th></tr></thead>
+    <tbody><tr th:each="a : ${alertes}">
+      <td><strong th:text="${a.nom}">nom</strong><br><span th:text="${a.resume}">résumé</span></td>
+      <td th:text="${a.service}">service</td>
+      <td><span th:class="${a.gravite == 'critique'} ? 'badge critique' : 'badge attention'" th:text="${a.gravite}">gravité</span></td>
+      <td th:text="${a.depuis}">depuis</td>
+    </tr></tbody>
+  </table>
+</main>
+<footer th:replace="~{fragments/cadre :: pied}"></footer>
+</body>
+</html>

@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cadre :: tete(${titre})}"></head>
+<body>
+<header th:replace="~{fragments/cadre :: entete}"></header>
+<main>
+  <div class="fil"><a th:href="@{/aide}">Aide</a> › <span th:text="${titre}">sujet</span></div>
+  <div class="aide">
+    <nav th:replace="~{aide/sommaire :: navigation}"></nav>
+    <article>
+      <h1 th:text="${titre}">Titre</h1>
+      <p>L'agent Cyber lit les événements de connexion chaque minute et applique trois règles :</p>
+      <ul>
+        <li><strong>Échecs répétés</strong> : au moins cinq échecs de connexion sur un compte en dix minutes. Proposition : bloquer le compte.</li>
+        <li><strong>Adresses multiples</strong> : un même compte connecté depuis au moins trois adresses réseau en une heure. Proposition : bloquer le compte et vérifier avec son titulaire.</li>
+        <li><strong>Connexion de nuit d'un agent DGID</strong> : entre minuit et 5 h, heure de Dakar. Signalement, sans blocage.</li>
+      </ul>
+      <h2>Décider</h2>
+      <p>Seul le responsable sécurité (rôle superviseur) voit les boutons « Valider » et « Refuser ». En cas de validation, l'agent désactive le compte et l'inscrit au journal. L'agent ne bloque jamais seul.</p>
+      <h2>Journal d'audit</h2>
+      <p>Chaque entrée porte une empreinte calculée sur son contenu et sur l'empreinte précédente. L'écran recalcule toute la chaîne : si une ligne avait été modifiée en base, il afficherait « Chaîne rompue » et la ligne en cause.</p>
+    </article>
+  </div>
+</main>
+<footer th:replace="~{fragments/cadre :: pied}"></footer>
+</body>
+</html>

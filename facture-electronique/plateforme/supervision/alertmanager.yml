@@ -1,0 +1,23 @@
+# Alertmanager — toutes les alertes vont à l'agent DevOps, qui prévient l'astreinte par SMS.
+route:
+  receiver: agent-devops
+  group_by: [alertname, service]
+  group_wait: 10s
+  group_interval: 1m
+  repeat_interval: 4h
+
+receivers:
+  - name: agent-devops
+    webhook_configs:
+      - url: http://agents:8090/alertmanager
+        send_resolved: true
+        http_config:
+          authorization:
+            type: Bearer
+            credentials_file: /etc/alertmanager/jeton-interne
+
+inhibit_rules:
+  # Si un service est arrêté, inutile d'alerter aussi sur ses temps de réponse
+  - source_matchers: [alertname = ServiceIndisponible]
+    target_matchers: [alertname =~ "TempsDeReponseEleve|ErreursServeur"]
+    equal: [service]

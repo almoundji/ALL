@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cadre :: tete('Erreur')}"></head>
+<body>
+<header th:replace="~{fragments/cadre :: entete}"></header>
+<main>
+  <h1 th:text="${status == 404} ? 'Page introuvable' : 'Une erreur est survenue'">Erreur</h1>
+  <p th:text="${status == 404} ? 'Cette adresse ne correspond à aucun écran.' : 'Réessayez dans un instant. L’équipe d’astreinte est prévenue si le problème continue.'">Détail</p>
+  <p><a th:href="@{/}">Revenir à l'accueil</a></p>
+</main>
+<footer th:replace="~{fragments/cadre :: pied}"></footer>
+</body>
+</html>

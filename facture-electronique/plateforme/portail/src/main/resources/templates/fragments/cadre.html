@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="tete(titre)">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title th:text="${titre} + ' · Plateforme de facture électronique'">Plateforme</title>
+  <link rel="stylesheet" th:href="@{/css/portail.css}">
+</head>
+<body>
+<header th:fragment="entete">
+  <div class="bandeau-proto" role="note">Prototype non officiel · environnement de développement · toutes les données sont fictives</div>
+  <div class="barre">
+    <a class="nom-appli" th:href="@{/accueil}" sec:authorize="isAuthenticated()">Plateforme de facture électronique</a>
+    <a class="nom-appli" th:href="@{/}" sec:authorize="!isAuthenticated()">Plateforme de facture électronique</a>
+    <span class="personne" th:if="${utilisateur != null}">
+      <span th:text="${utilisateur.nom}">Nom</span>
+      <small th:if="${utilisateur.ninea != null}" th:text="'NINEA ' + ${utilisateur.ninea}">NINEA</small>
+    </span>
+    <a id="lien-aide" class="lien-aide" th:href="${pageAide == null or pageAide == 'sommaire'} ? @{/aide} : @{/aide/{s}(s=${pageAide})}">Aide</a>
+    <form sec:authorize="isAuthenticated()" th:action="@{/deconnexion}" method="post">
+      <button type="submit">Se déconnecter</button>
+    </form>
+  </div>
+</header>
+<footer th:fragment="pied">
+  Sprint 1 · prototype non officiel préparé pour le ministère des Finances et du Budget. Ce n'est pas un service de la DGID.
+</footer>
+</body>
+</html>

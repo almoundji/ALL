@@ -1,0 +1,82 @@
+# Portail de la plateforme de facture électronique — Sprint 1
+# Prototype non officiel. Les valeurs par défaut visent l'environnement de développement local.
+server:
+  port: 8080
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: portail
+  datasource:
+    url: ${BASE_URL:jdbc:postgresql://localhost:5432/facture}
+    username: ${BASE_UTILISATEUR:facture}
+    password: ${BASE_MOT_DE_PASSE:facture-dev}
+  flyway:
+    locations: classpath:db/migration
+  thymeleaf:
+    cache: false
+  security:
+    oauth2:
+      client:
+        registration:
+          # Entreprise : connexion avec les identifiants SENTAX (Keycloak fédéré avec SENTAX par OpenID Connect)
+          entreprise:
+            provider: keycloak
+            client-id: portail
+            client-secret: ${PORTAIL_SECRET_OIDC:portail-secret-dev}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid,profile,email
+          # Agent DGID : connexion avec le compte professionnel
+          dgid:
+            provider: keycloak
+            client-id: portail
+            client-secret: ${PORTAIL_SECRET_OIDC:portail-secret-dev}
+            authorization-grant-type: authorization_code
+            redirect-uri: "{baseUrl}/login/oauth2/code/{registrationId}"
+            scope: openid,profile,email
+        provider:
+          keycloak:
+            # Le navigateur passe par l'adresse publique, le portail par l'adresse interne
+            authorization-uri: ${KEYCLOAK_PUBLIC:http://localhost:8081}/realms/facture/protocol/openid-connect/auth
+            token-uri: ${KEYCLOAK_INTERNE:http://localhost:8081}/realms/facture/protocol/openid-connect/token
+            jwk-set-uri: ${KEYCLOAK_INTERNE:http://localhost:8081}/realms/facture/protocol/openid-connect/certs
+            user-info-uri: ${KEYCLOAK_INTERNE:http://localhost:8081}/realms/facture/protocol/openid-connect/userinfo
+            user-name-attribute: preferred_username
+
+plateforme:
+  keycloak-public: ${KEYCLOAK_PUBLIC:http://localhost:8081}
+  prometheus-url: ${PROMETHEUS_URL:http://localhost:9090}
+  alertmanager-url: ${ALERTMANAGER_URL:http://localhost:9093}
+  agents-url: ${AGENTS_URL:http://localhost:8090}
+  # Jeton partagé entre services internes (agents → journal d'audit). À remplacer par mTLS en production.
+  jeton-interne: ${JETON_INTERNE:jeton-interne-dev}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+  metrics:
+    distribution:
+      percentiles-histogram:
+        http.server.requests: true
+      slo:
+        http.server.requests: 200ms,500ms,1s
+    tags:
+      application: portail
+
+logging:
+  level:
+    org.springframework.security: INFO
+---
+spring:
+  config:
+    activate:
+      on-profile: dev
+  flyway:
+    locations: classpath:db/migration,classpath:db/dev

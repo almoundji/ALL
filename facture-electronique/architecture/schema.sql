@@ -336,6 +336,11 @@ CREATE TABLE audit.journal (
     PRIMARY KEY (id, horodatage)
 ) PARTITION BY RANGE (horodatage);
 
+-- L'empreinte ne doit pas dépendre du fuseau horaire de la session : l'horodatage est écrit en UTC.
+CREATE FUNCTION audit.horodatage_canonique(h timestamptz) RETURNS text LANGUAGE sql IMMUTABLE AS $$
+    SELECT to_char(h AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')
+$$;
+
 CREATE FUNCTION audit.chainer() RETURNS trigger LANGUAGE plpgsql AS $$
 DECLARE prec bytea;
 BEGIN
@@ -343,7 +348,8 @@ BEGIN
     SELECT empreinte INTO prec FROM audit.journal ORDER BY horodatage DESC, id DESC LIMIT 1;
     NEW.empreinte_precedente := prec;
     NEW.empreinte := digest(coalesce(prec, '') || convert_to(
-        concat_ws('|', NEW.horodatage, NEW.acteur, NEW.action, NEW.objet, NEW.objet_id, NEW.details::text), 'UTF8'), 'sha256');
+        concat_ws('|', audit.horodatage_canonique(NEW.horodatage), NEW.acteur, NEW.action, NEW.objet, NEW.objet_id,
+                  NEW.details::text), 'UTF8'), 'sha256');
     RETURN NEW;
 END $$;
 CREATE TRIGGER journal_chainer BEFORE INSERT ON audit.journal

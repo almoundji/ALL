@@ -1,0 +1,50 @@
+# Alertes du Sprint 1. Chaque alerte porte un service, une gravité et un résumé en français :
+# l'agent DevOps s'en sert pour le SMS d'astreinte et le compte rendu d'incident.
+groups:
+  - name: disponibilite
+    rules:
+      - alert: ServiceIndisponible
+        expr: up{job=~"portail|keycloak|agents"} == 0
+        for: 1m
+        labels: {gravite: critique}
+        annotations:
+          resume: "{{ $labels.service }} ne répond plus depuis une minute."
+      - alert: DisponibiliteMensuelleSousObjectif
+        expr: avg_over_time(up{job=~"portail|keycloak"}[30d]) < 0.999
+        for: 15m
+        labels: {gravite: majeure}
+        annotations:
+          resume: "Disponibilité de {{ $labels.service }} sur 30 jours : {{ $value | humanizePercentage }}, sous l'objectif de 99,9 %."
+
+  - name: performance
+    rules:
+      - record: portail:temps_reponse_p95:5m
+        expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job="portail",uri!~"/actuator.*"}[5m])))
+      - alert: TempsDeReponseEleve
+        expr: portail:temps_reponse_p95:5m > 1
+        for: 5m
+        labels: {gravite: majeure, service: portail}
+        annotations:
+          resume: "95 % des écrans servis en {{ $value | humanizeDuration }} : au-dessus d'une seconde depuis 5 minutes."
+      - alert: ErreursServeur
+        expr: |
+          sum(rate(http_server_requests_seconds_count{job="portail",status=~"5.."}[5m]))
+            / sum(rate(http_server_requests_seconds_count{job="portail"}[5m])) > 0.02
+        for: 5m
+        labels: {gravite: majeure, service: portail}
+        annotations:
+          resume: "Plus de 2 % des réponses du portail sont des erreurs serveur."
+
+  - name: securite
+    rules:
+      - alert: EchecsDeConnexionEnSerie
+        expr: sum(increase(portail_connexions_total{resultat="echec"}[5m])) > 20
+        labels: {gravite: majeure, service: portail}
+        annotations:
+          resume: "Plus de 20 connexions échouées en 5 minutes."
+      - alert: AgentCyberArrete
+        expr: time() - agents_cyber_derniere_analyse_secondes > 600
+        for: 1m
+        labels: {gravite: majeure, service: agents}
+        annotations:
+          resume: "L'agent Cyber n'a fait aucune analyse depuis 10 minutes."

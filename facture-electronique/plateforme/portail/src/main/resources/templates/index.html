@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cadre :: tete('Connexion')}"></head>
+<body>
+<header th:replace="~{fragments/cadre :: entete}"></header>
+<main>
+  <h1>Se connecter</h1>
+  <p class="chapeau">Choisissez votre espace. Les entreprises utilisent leurs identifiants SENTAX : la plateforme ne crée pas de nouveau mot de passe.</p>
+  <div class="message erreur" th:if="${erreur != null}" role="alert">La connexion n'a pas abouti. Réessayez ; si le problème continue, consultez l'aide.</div>
+  <div class="cartes">
+    <section class="carte">
+      <h2>Entreprise</h2>
+      <p>Émettre et recevoir vos factures, préparer votre déclaration de TVA.</p>
+      <a id="connexion-entreprise" class="bouton" th:href="@{/oauth2/authorization/entreprise}">Se connecter avec mes identifiants SENTAX</a>
+    </section>
+    <section class="carte">
+      <h2>Agent de la DGID</h2>
+      <p>Suivre les factures, les contribuables et les remboursements. Les équipes de supervision passent aussi par ici.</p>
+      <a id="connexion-dgid" class="bouton secondaire" th:href="@{/oauth2/authorization/dgid}">Se connecter avec mon compte professionnel</a>
+    </section>
+  </div>
+</main>
+<footer th:replace="~{fragments/cadre :: pied}"></footer>
+</body>
+</html>

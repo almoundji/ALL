@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cadre :: tete('Aide')}"></head>
+<body>
+<header th:replace="~{fragments/cadre :: entete}"></header>
+<main>
+  <h1>Aide</h1>
+  <p class="chapeau">Chaque écran a un lien « Aide » en haut à droite, qui ouvre le guide de cet écran. Les guides s'enrichissent à chaque sprint.</p>
+  <div class="aide">
+    <nav th:fragment="navigation" aria-label="Sujets d'aide">
+      <ul>
+        <li th:each="s : ${sujets}">
+          <a th:href="@{/aide/{k}(k=${s.key})}" th:text="${s.value}" th:attr="aria-current=${s.key == sujet} ? 'page' : null">sujet</a>
+        </li>
+      </ul>
+    </nav>
+    <article>
+      <h2>Par où commencer</h2>
+      <ul>
+        <li>Entreprise : lisez <a th:href="@{/aide/connexion}">Se connecter</a>, puis <a th:href="@{/aide/accueil}">L'écran d'accueil</a>.</li>
+        <li>Agent de la DGID : même chemin ; vos tuiles dépendent de votre rôle.</li>
+        <li>Équipe de supervision : <a th:href="@{/aide/sante}">Santé</a>, <a th:href="@{/aide/incidents}">Incidents</a> et <a th:href="@{/aide/securite}">Sécurité</a>.</li>
+      </ul>
+    </article>
+  </div>
+</main>
+<footer th:replace="~{fragments/cadre :: pied}"></footer>
+</body>
+</html>

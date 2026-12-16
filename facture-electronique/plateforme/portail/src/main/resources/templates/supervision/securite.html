@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cadre :: tete('Sécurité')}"></head>
+<body>
+<header th:replace="~{fragments/cadre :: entete}"></header>
+<main>
+  <div class="fil"><a th:href="@{/accueil}">Accueil</a> › Supervision › Sécurité</div>
+  <h1>Sécurité</h1>
+  <div class="message" th:if="${message != null}" role="status" th:text="${message}">message</div>
+
+  <h2>Propositions de l'agent Cyber</h2>
+  <p class="chapeau">L'agent analyse les connexions chaque minute. Il propose, il ne bloque jamais seul : le responsable sécurité décide.</p>
+  <p th:if="${propositions == null}" class="message erreur">Le service des agents ne répond pas.</p>
+  <p th:if="${propositions != null and #lists.isEmpty(propositions)}" id="aucune-proposition">Aucune proposition.</p>
+  <div class="tableau-defilant" th:if="${propositions != null and !#lists.isEmpty(propositions)}">
+  <table id="tableau-propositions">
+    <thead><tr><th>Constat</th><th>Compte</th><th>Gravité</th><th>Action proposée</th><th>Décision</th></tr></thead>
+    <tbody><tr th:each="p : ${propositions}" th:id="'proposition-' + ${p.id}">
+      <td><span th:text="${p.constat}">constat</span><br><small th:text="${p.regle} + ' · ' + ${p.creeLe}">règle</small></td>
+      <td th:text="${p.compte}">compte</td>
+      <td><span th:class="${p.gravite == 'haute'} ? 'badge critique' : 'badge attention'" th:text="${p.gravite}">gravité</span></td>
+      <td th:text="${p.actionProposee}">action</td>
+      <td>
+        <th:block th:if="${p.aValider() and responsableSecurite}">
+          <form th:action="@{/supervision/securite/propositions/{id}(id=${p.id})}" method="post">
+            <input type="hidden" name="decision" value="valider">
+            <button class="bouton petit" type="submit">Valider</button>
+          </form>
+          <form th:action="@{/supervision/securite/propositions/{id}(id=${p.id})}" method="post">
+            <input type="hidden" name="decision" value="refuser">
+            <button class="bouton petit secondaire" type="submit">Refuser</button>
+          </form>
+        </th:block>
+        <span th:if="${p.aValider() and !responsableSecurite}" class="badge">À valider par le responsable sécurité</span>
+        <span th:unless="${p.aValider()}" th:text="${p.statut} + ' par ' + ${p.decidePar}">décision</span>
+      </td>
+    </tr></tbody>
+  </table>
+  </div>
+
+  <h2>Journal d'audit</h2>
+  <p th:if="${#lists.isEmpty(anomalies)}" id="chaine-intacte"><span class="badge ok">Chaîne intacte</span>
+     <span th:text="${nombreEntrees} + ' entrées vérifiées : chaque empreinte correspond à son contenu et à l’entrée précédente.'">vérifié</span></p>
+  <div th:unless="${#lists.isEmpty(anomalies)}" class="message erreur" role="alert" id="chaine-rompue">
+    <strong>Chaîne rompue.</strong> <span th:text="${#lists.size(anomalies)} + ' entrée(s) ne correspondent plus.'">n</span>
+    <ul><li th:each="a : ${anomalies}" th:text="'Entrée ' + ${a.id} + ' : ' + ${a.anomalie}">anomalie</li></ul>
+  </div>
+  <div class="tableau-defilant">
+  <table>
+    <thead><tr><th>Horodatage (UTC)</th><th>Acteur</th><th>Action</th><th>Objet</th></tr></thead>
+    <tbody><tr th:each="e : ${journal}">
+      <td th:text="${#temporals.format(e.horodatage, 'dd/MM/yyyy HH:mm:ss')}">date</td>
+      <td th:text="${e.acteur}">acteur</td>
+      <td th:text="${e.action}">action</td>
+      <td th:text="${e.objet} + (${e.objetId} != null ? ' ' + ${e.objetId} : '')">objet</td>
+    </tr></tbody>
+  </table>
+  </div>
+</main>
+<footer th:replace="~{fragments/cadre :: pied}"></footer>
+</body>
+</html>

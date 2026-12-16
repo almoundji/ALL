@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cadre :: tete('Agents IA')}"></head>
+<body>
+<header th:replace="~{fragments/cadre :: entete}"></header>
+<main>
+  <div class="fil"><a th:href="@{/accueil}">Accueil</a> › Supervision › Agents IA</div>
+  <h1>Agents IA</h1>
+  <p class="chapeau">Les agents surveillent et proposent en continu ; les personnes décident. Chaque action d'agent est inscrite au journal d'audit.</p>
+  <p th:if="${agents == null}" class="message erreur">Le service des agents ne répond pas.</p>
+  <div class="cartes" th:if="${agents != null}">
+    <section class="carte" th:each="a : ${agents}" th:id="${a.nom}">
+      <h2 th:text="${a.nom}">agent</h2>
+      <span th:class="${a.statut == 'actif'} ? 'badge ok' : 'badge critique'" th:text="${a.statut}">statut</span>
+      <p th:text="${a.mission}">mission</p>
+      <p><small th:text="'Dernière analyse : ' + ${a.derniereAnalyse ?: 'jamais'}">dernière</small><br>
+         <small th:text="'Validé par : ' + ${a.validePar}">validation</small></p>
+      <table><tbody><tr th:each="c : ${a.compteurs}"><td th:text="${c.key}">clé</td><td class="nombre" th:text="${c.value}">0</td></tr></tbody></table>
+    </section>
+  </div>
+</main>
+<footer th:replace="~{fragments/cadre :: pied}"></footer>
+</body>
+</html>

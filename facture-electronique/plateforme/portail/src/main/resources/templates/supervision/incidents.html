@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/cadre :: tete('Incidents')}"></head>
+<body>
+<header th:replace="~{fragments/cadre :: entete}"></header>
+<main>
+  <div class="fil"><a th:href="@{/accueil}">Accueil</a> › Supervision › Incidents</div>
+  <h1>Incidents</h1>
+  <p class="chapeau">Quand une alerte se déclenche, l'agent DevOps envoie un SMS à l'astreinte et rédige un brouillon de compte rendu. L'astreinte le complète et le valide.</p>
+
+  <h2>Incidents</h2>
+  <p th:if="${incidents == null}" class="message erreur">Le service des agents ne répond pas.</p>
+  <p th:if="${incidents != null and #lists.isEmpty(incidents)}" id="aucun-incident">Aucun incident.</p>
+  <div th:if="${incidents != null}" th:each="i : ${incidents}" class="carte" th:id="'incident-' + ${i.id}">
+    <strong th:text="${i.id} + ' · ' + ${i.alerte}">id</strong>
+    <span th:class="${i.statut == 'RESOLU'} ? 'badge ok' : 'badge critique'" th:text="${i.statut == 'RESOLU'} ? 'Résolu' : 'Ouvert'">statut</span>
+    <div><small th:text="'Service ' + ${i.service} + ' · début ' + ${i.debut} + (${i.fin} != null ? ' · fin ' + ${i.fin} : '')">dates</small></div>
+    <details><summary>Brouillon de compte rendu</summary><pre class="compte-rendu" th:text="${i.compteRendu}">texte</pre></details>
+  </div>
+
+  <h2>SMS envoyés à l'astreinte</h2>
+  <p th:if="${sms != null and #lists.isEmpty(sms)}">Aucun SMS envoyé.</p>
+  <div class="tableau-defilant" th:if="${sms != null and !#lists.isEmpty(sms)}">
+  <table id="tableau-sms">
+    <thead><tr><th>Horodatage</th><th>Destinataire</th><th>Message</th><th>Envoi</th></tr></thead>
+    <tbody><tr th:each="s : ${sms}">
+      <td th:text="${s.horodatage}">date</td><td th:text="${s.destinataire}">numéro</td>
+      <td th:text="${s.message}">message</td><td th:text="${s.statut}">statut</td>
+    </tr></tbody>
+  </table>
+  </div>
+</main>
+<footer th:replace="~{fragments/cadre :: pied}"></footer>
+</body>
+</html>

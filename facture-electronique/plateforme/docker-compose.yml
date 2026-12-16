@@ -1,0 +1,100 @@
+# Plateforme de facture électronique — Sprint 1, environnement de développement local.
+# Prototype non officiel. Tous les comptes, secrets et données sont fictifs et réservés au développement.
+name: facture-sprint1
+
+x-jeton: &jeton-interne jeton-interne-dev
+
+services:
+  base:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: facture
+      POSTGRES_USER: facture
+      POSTGRES_PASSWORD: facture-dev
+    volumes: [base:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U facture -d facture"]
+      interval: 5s
+      retries: 20
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin-dev
+      KC_HOSTNAME: http://localhost:8081
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HTTP_ENABLED: "true"
+      KC_HEALTH_ENABLED: "true"
+      KC_METRICS_ENABLED: "true"
+    ports: ["8081:8080"]
+    volumes:
+      - ./keycloak/royaume-sentax-simulateur.json:/opt/keycloak/data/import/royaume-sentax-simulateur.json:ro
+      - ./keycloak/royaume-facture.json:/opt/keycloak/data/import/royaume-facture.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/localhost/9000 && printf 'GET /health/ready HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 10s
+      retries: 30
+
+  portail:
+    build: ./portail
+    depends_on:
+      base: {condition: service_healthy}
+      keycloak: {condition: service_healthy}
+    environment:
+      SPRING_PROFILES_ACTIVE: dev
+      BASE_URL: jdbc:postgresql://base:5432/facture
+      BASE_UTILISATEUR: facture
+      BASE_MOT_DE_PASSE: facture-dev
+      KEYCLOAK_PUBLIC: http://localhost:8081
+      KEYCLOAK_INTERNE: http://keycloak:8080
+      PROMETHEUS_URL: http://prometheus:9090
+      ALERTMANAGER_URL: http://alertmanager:9093
+      AGENTS_URL: http://agents:8090
+      JETON_INTERNE: *jeton-interne
+    ports: ["8080:8080"]
+
+  agents:
+    build: ./agents
+    environment:
+      JETON_INTERNE: *jeton-interne
+      PORTAIL_URL: http://portail:8080
+      KEYCLOAK_INTERNE: http://keycloak:8080
+      AGENT_CYBER_SECRET: agent-cyber-secret-dev
+      AGENT_CYBER_INTERVALLE: "30"
+      ASTREINTE_TELEPHONES: "+221770000000"
+    volumes: [agents:/donnees]
+    ports: ["8090:8090"]
+
+  prometheus:
+    image: quay.io/prometheus/prometheus:v3.5.0
+    command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=45d"]
+    volumes:
+      - ./supervision/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./supervision/alertes.yml:/etc/prometheus/alertes.yml:ro
+      - prometheus:/prometheus
+    ports: ["9090:9090"]
+
+  alertmanager:
+    image: quay.io/prometheus/alertmanager:v0.28.1
+    command: ["--config.file=/etc/alertmanager/alertmanager.yml"]
+    volumes:
+      - ./supervision/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./supervision/jeton-interne-dev:/etc/alertmanager/jeton-interne:ro
+    ports: ["9093:9093"]
+
+  grafana:
+    image: grafana/grafana:12.1.0
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: grafana-dev
+      GF_USERS_ALLOW_SIGN_UP: "false"
+    volumes:
+      - ./supervision/grafana/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./supervision/grafana/dashboards:/etc/grafana/provisioning/dashboards:ro
+    ports: ["3000:3000"]
+
+volumes:
+  base:
+  agents:
+  prometheus:
