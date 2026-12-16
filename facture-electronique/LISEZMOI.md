@@ -9,6 +9,8 @@ Prototype non officiel, préparé pour une présentation au ministère des Finan
 | `docs/Modele financier PPP - facture electronique.xlsx` | Modèle financier du PPP à paiement public : hypothèses, volumes, compte du partenaire, bilan pour l'État, comparaison avec un marché classique, matrice des risques, calendrier de la procédure |
 | `docs/Plan d'architecture - facture electronique.docx` et `.pdf` | Plan d'architecture : services, parcours d'une facture, base de données, volumes, intégration SENTAX, sécurité, hébergement, supervision |
 | `architecture/schema.sql` | Schéma PostgreSQL 16 de la base (19 tables, une vue, registre en ajout seul), testé |
+| `docs/Donnees de demo - facture electronique.xlsx` | Jeu de données fictif pour une démonstration de 10 minutes : 23 entreprises, 293 factures, rejets, déclarations, remboursements et alertes de fraude, avec un tableau de bord |
+| `site/` | Page d'accueil et script `build.sh` qui assemble tout dans `site/dist` pour une mise en ligne sur Netlify |
 | `docs/Planning Scrum - facture electronique.docx` et `.pdf` | Première version du planning |
 | `docs/Dossier de synthese - facture electronique.docx` et `.pdf` | Note pour le Ministre : cadre légal, recettes de TVA, fraude, crédit de TVA, gains attendus, modèles étrangers, sources |
 

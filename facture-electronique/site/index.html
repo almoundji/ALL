@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Facture électronique nationale — prototype non officiel</title>
+<style>
+  :root { --ink:#1d2d3e; --quiet:#556b82; --line:#d9dfe7; --accent:#0a6ed1; --bg:#f5f6f7; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"72","Segoe UI",Arial,sans-serif; color:var(--ink); background:var(--bg); line-height:1.5; }
+  header { background:#fff; border-bottom:1px solid var(--line); }
+  .wrap { max-width:960px; margin:0 auto; padding:24px; }
+  .banner { background:#fff4e5; border:1px solid #f0c27b; color:#7a4a00; border-radius:8px; padding:10px 14px; font-size:14px; }
+  h1 { font-size:26px; margin:16px 0 4px; }
+  .lead { color:var(--quiet); margin:0; }
+  h2 { font-size:18px; margin:32px 0 12px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(270px,1fr)); gap:16px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:8px; padding:16px; display:flex; flex-direction:column; gap:6px; }
+  .card h3 { margin:0; font-size:16px; }
+  .card p { margin:0; color:var(--quiet); font-size:14px; flex:1; }
+  .links { display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+  a.btn { display:inline-block; padding:6px 12px; border-radius:6px; border:1px solid var(--accent); color:var(--accent); text-decoration:none; font-size:14px; }
+  a.btn.primary { background:var(--accent); color:#fff; }
+  a.btn:focus, a.btn:hover { outline:2px solid #89b8ef; }
+  footer { color:var(--quiet); font-size:13px; padding:32px 24px; text-align:center; }
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="banner"><strong>Prototype non officiel.</strong> Ce site n'émane ni de la DGID ni du Ministère des Finances. Toutes les entreprises, tous les NINEA et tous les montants sont fictifs.</div>
+  <h1>Plateforme nationale de facture électronique</h1>
+  <p class="lead">Une proposition pour le Sénégal : chaque facture validée en moins de 2 secondes, la TVA pré-remplie, SENTAX alimenté en arrière-plan.</p>
+</div></header>
+<main class="wrap">
+  <h2>À essayer</h2>
+  <div class="grid">
+    <div class="card"><h3>Prototype interactif</h3><p>Compte entreprise, compte DGID, supervision et aide. Émettez une facture, déposez une déclaration, demandez un remboursement.</p>
+      <div class="links"><a class="btn primary" href="prototype/">Ouvrir le prototype</a></div></div>
+    <div class="card"><h3>Parcours d'une facture</h3><p>Le schéma du vendeur au client, avec la plateforme, SENTAX et la DGID.</p>
+      <div class="links"><a class="btn primary" href="schema/">Voir le schéma</a></div></div>
+    <div class="card"><h3>Données de démonstration</h3><p>Trois mois de pilote fictifs : 23 entreprises, 293 factures, rejets, déclarations, remboursements et cinq cas de fraude.</p>
+      <div class="links"><a class="btn primary" href="docs/Donnees%20de%20demo%20-%20facture%20electronique.xlsx">Excel</a></div></div>
+  </div>
+  <h2>Documents</h2>
+  <div class="grid">
+    <div class="card"><h3>Dossier de synthèse</h3><p>Cadre légal, recettes de TVA, fraude, crédit de TVA, gains attendus.</p>
+      <div class="links"><a class="btn" href="docs/Dossier%20de%20synthese%20-%20facture%20electronique.pdf">PDF</a><a class="btn" href="docs/Dossier%20de%20synthese%20-%20facture%20electronique.docx">Word</a></div></div>
+    <div class="card"><h3>Planning Scrum v2</h3><p>Voie PPP, 13 sprints du 25 octobre 2027 au 5 mai 2028, interfaces, lutte contre la fraude.</p>
+      <div class="links"><a class="btn" href="docs/Planning%20Scrum%20v2%20-%20facture%20electronique.pdf">PDF</a><a class="btn" href="docs/Planning%20Scrum%20v2%20-%20facture%20electronique.docx">Word</a></div></div>
+    <div class="card"><h3>Plan d'architecture</h3><p>Services, base de données, volumes, intégration SENTAX, sécurité, hébergement au Sénégal.</p>
+      <div class="links"><a class="btn" href="docs/Plan%20d'architecture%20-%20facture%20electronique.pdf">PDF</a><a class="btn" href="docs/Plan%20d'architecture%20-%20facture%20electronique.docx">Word</a><a class="btn" href="architecture/schema.sql">Schéma SQL</a></div></div>
+    <div class="card"><h3>Modèle financier PPP</h3><p>Paiements de l'État, financement, rendement, comparaison avec un marché classique, matrice des risques.</p>
+      <div class="links"><a class="btn" href="docs/Modele%20financier%20PPP%20-%20facture%20electronique.xlsx">Excel</a></div></div>
+  </div>
+</main>
+<footer>Document de travail non officiel. Les chiffres sont des hypothèses à valider.</footer>
+</body>
+</html>
