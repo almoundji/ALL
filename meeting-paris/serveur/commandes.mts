@@ -1,0 +1,172 @@
+import type { Base, Requeteur } from './db.mts'
+import type { Article } from './catalogue.mts'
+import { Refus, code } from './securite.mts'
+
+export const MAX_BILLETS = 6
+export const MAX_PRODUIT = 10
+/** Réservation du stock pendant le paiement. Stripe impose au moins 30 min de validité de session. */
+export const RESERVATION_MIN = 35
+
+type Ligne = {
+  genre: 'place' | 'produit'; nom: string; detail: string; quantite: number; prix: number
+  place?: string; pack?: string; taille?: string | null; porteurs?: string[]
+}
+type ArticleBase = Article & { actif: boolean }
+
+const texte = (v: unknown, champ: string, max: number, min = 1) => {
+  const s = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''
+  if (s.length < min || s.length > max) throw new Refus(`Vérifiez le champ « ${champ} ».`)
+  return s
+}
+export function courrielValide(v: unknown) {
+  const s = texte(v, 'Adresse e-mail', 254).toLowerCase()
+  if (!/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/.test(s)) throw new Refus('Vérifiez votre adresse e-mail.')
+  return s
+}
+function quantite(v: unknown, max: number) {
+  if (!Number.isInteger(v) || (v as number) < 1 || (v as number) > max) throw new Refus(`Quantité invalide (maximum ${max}).`)
+  return v as number
+}
+
+export async function reglages(q: Requeteur): Promise<any> {
+  const { rows } = await q.query('SELECT cle, valeur FROM reglages')
+  return Object.fromEntries(rows.map(r => [r.cle, r.valeur]))
+}
+
+/** Remet en vente le stock des commandes non payées à temps. */
+export async function libererExpirees(db: Base) {
+  const { rows } = await db.query(`SELECT id FROM commandes WHERE statut = 'en_attente' AND expire_le < now() LIMIT 50`)
+  for (const { id } of rows) await liberer(db, id)
+}
+export async function liberer(db: Base, id: string) {
+  await db.tx(async q => {
+    const { rows } = await q.query(
+      `UPDATE commandes SET statut = 'expiree' WHERE id = $1 AND statut = 'en_attente' RETURNING skus`, [id])
+    if (rows[0]) await bouger(q, rows[0].skus, 'reserve = reserve - $2')
+  })
+}
+
+/** Applique un mouvement de stock, toujours dans le même ordre pour éviter les interblocages. */
+async function bouger(q: Requeteur, skus: Record<string, number>, mouvement: string, condition = 'true') {
+  let complet = true
+  for (const sku of Object.keys(skus).sort()) {
+    const { rows } = await q.query(
+      `UPDATE stocks SET ${mouvement} WHERE sku = $1 AND ${condition} RETURNING (vendu + reserve > capacite) AS depasse`, [sku, skus[sku]])
+    if (!rows[0]) return { ok: false as const, sku }
+    if (rows[0].depasse) complet = false
+  }
+  return { ok: true as const, complet }
+}
+
+/** Valide un panier et réserve le stock. Les prix viennent toujours de la base, jamais du navigateur. */
+export async function creerCommande(db: Base, d: any) {
+  await libererExpirees(db)
+  if (!Array.isArray(d?.lignes) || !d.lignes.length) throw new Refus('Votre panier est vide.')
+  if (d.lignes.length > 30) throw new Refus('Votre panier contient trop d’articles différents.')
+  if (d.cgv !== true) throw new Refus('Acceptez les conditions de vente pour continuer.')
+  if (d.consentement !== true) throw new Refus('Votre accord sur le traitement de vos données est nécessaire pour émettre la commande.')
+  const contact = {
+    prenom: texte(d.contact?.prenom, 'Prénom', 60), nom: texte(d.contact?.nom, 'Nom', 60),
+    courriel: courrielValide(d.contact?.courriel),
+    telephone: d.contact?.telephone ? texte(d.contact.telephone, 'Téléphone', 25, 6) : null,
+  }
+
+  return db.tx(async q => {
+    const reg = await reglages(q)
+    if (reg.phase !== 'ouverte') throw new Refus('Les ventes ne sont pas ouvertes.', 409)
+    const articles = new Map<string, ArticleBase>(
+      (await q.query('SELECT * FROM articles WHERE actif')).rows.map(a => [a.id, a]))
+    const trouver = (id: unknown, genre: string) => {
+      const a = articles.get(String(id))
+      if (!a || a.genre !== genre) throw new Refus('Un article de votre panier n’est plus en vente. Retirez-le puis réessayez.', 409)
+      return a
+    }
+    const skus: Record<string, number> = {}
+    const noms: Record<string, string> = {}
+    const prendre = (a: ArticleBase, taille: unknown, n: number) => {
+      if (a.infos.tailles && !taille) throw new Refus(`Choisissez une taille pour « ${a.nom} ».`)
+      const sku = a.infos.tailles ? `${a.id}:${taille}` : a.id
+      skus[sku] = (skus[sku] || 0) + n
+      noms[sku] = a.infos.tailles ? `${a.nom}, taille ${taille}` : a.nom
+    }
+
+    let billets = 0, produits = 0
+    const lignes: Ligne[] = d.lignes.map((l: any): Ligne => {
+      if (l?.genre === 'place') {
+        const n = quantite(l.quantite, MAX_BILLETS)
+        billets += n
+        const place = trouver(l.place, 'place'), pack = trouver(l.pack, 'pack')
+        prendre(place, null, n)
+        const contenu = pack.infos.contenu || []
+        const avecTaille = contenu.some(c => articles.get(c.produit)?.infos.tailles)
+        for (const c of contenu) prendre(trouver(c.produit, 'produit'), l.taille, n)
+        const porteurs = Array.from({ length: n }, (_, i) => texte(l.porteurs?.[i], 'Nom du porteur du billet', 120, 2))
+        const taille = avecTaille ? String(l.taille) : null
+        return {
+          genre: 'place', nom: `Billet ${place.nom}`, detail: pack.nom + (taille ? `, taille ${taille}` : ''),
+          quantite: n, prix: place.prix + pack.prix, place: place.id, pack: pack.id, taille, porteurs,
+        }
+      }
+      if (l?.genre !== 'produit') throw new Refus('Votre panier contient un article inconnu.')
+      const n = quantite(l.quantite, MAX_PRODUIT)
+      produits += n
+      const p = trouver(l.produit, 'produit')
+      prendre(p, l.taille, n)
+      return { genre: 'produit', nom: p.nom, detail: p.infos.tailles ? `Taille ${l.taille}` : '', quantite: n, prix: p.prix, taille: p.infos.tailles ? String(l.taille) : null }
+    })
+    if (billets > MAX_BILLETS) throw new Refus(`Vous pouvez réserver ${MAX_BILLETS} billets au maximum par commande.`)
+
+    const aLivrer = produits > 0 && d.livraison === 'domicile'
+    const adresse = aLivrer ? {
+      rue: texte(d.adresse?.rue, 'Adresse', 160, 4), complement: d.adresse?.complement ? texte(d.adresse.complement, 'Complément', 100) : '',
+      cp: texte(d.adresse?.cp, 'Code postal', 5, 5), ville: texte(d.adresse?.ville, 'Ville', 80), pays: 'France',
+    } : null
+    if (adresse && !/^\d{5}$/.test(adresse.cp)) throw new Refus('La livraison est proposée en France uniquement : vérifiez le code postal.')
+
+    const r = await bouger(q, skus, 'reserve = reserve + $2', 'capacite - vendu - reserve >= $2')
+    if (!r.ok) throw new Refus(`Il ne reste plus assez de stock pour « ${noms[r.sku]} ».`, 409)
+
+    const port = aLivrer ? Number(reg.frais_port) : 0
+    const total = port + lignes.reduce((s, l) => s + l.prix * l.quantite, 0)
+    const id = `MP-${code(8)}`, jeton = code(26)
+    await q.query(
+      `INSERT INTO commandes (id, jeton, statut, prenom, nom, courriel, telephone, livraison, adresse, lignes, skus, frais_port, total, consenti_le, expire_le)
+       VALUES ($1,$2,'en_attente',$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10::jsonb,$11,$12, now(), now() + $13 * interval '1 minute')`,
+      [id, jeton, contact.prenom, contact.nom, contact.courriel, contact.telephone, aLivrer ? 'domicile' : 'sur_place',
+        adresse && JSON.stringify(adresse), JSON.stringify(lignes), JSON.stringify(skus), port, total, RESERVATION_MIN])
+    return { id, jeton, lignes, port, total, courriel: contact.courriel }
+  })
+}
+
+/**
+ * Enregistre le paiement et émet les billets. Peut être appelée plusieurs fois sans effet
+ * (webhook répété, retour du client). Renvoie true lors de la première prise en compte.
+ */
+export async function confirmer(db: Base, id: string, paiement: string | null, montant: number): Promise<boolean> {
+  return db.tx(async q => {
+    const { rows: [c] } = await q.query('SELECT * FROM commandes WHERE id = $1 FOR UPDATE', [id])
+    if (!c) throw new Error(`commande inconnue : ${id}`)
+    if (c.statut === 'payee' || c.statut === 'remboursee') return false
+    if (montant !== c.total) throw new Error(`montant inattendu pour ${id} : ${montant} au lieu de ${c.total}`)
+    // Payée après expiration : le client a réglé, on honore la commande et on signale un éventuel dépassement.
+    const r = await bouger(q, c.skus, c.statut === 'en_attente' ? 'reserve = reserve - $2, vendu = vendu + $2' : 'vendu = vendu + $2')
+    await q.query(`UPDATE commandes SET statut = 'payee', payee_le = now(), paiement = $2, surbooking = $3 WHERE id = $1`,
+      [id, paiement, c.statut === 'expiree' && r.ok && !r.complet])
+    for (const l of c.lignes as Ligne[])
+      for (const porteur of l.porteurs || [])
+        await q.query('INSERT INTO billets (id, commande, place, pack, taille, porteur) VALUES ($1,$2,$3,$4,$5,$6)',
+          [code(10), id, l.place, l.pack, l.taille, porteur])
+    return true
+  })
+}
+
+/** Remboursement intégral : annule les billets et remet le stock en vente. */
+export async function rembourser(db: Base, paiement: string) {
+  await db.tx(async q => {
+    const { rows: [c] } = await q.query(
+      `UPDATE commandes SET statut = 'remboursee' WHERE paiement = $1 AND statut = 'payee' RETURNING id, skus`, [paiement])
+    if (!c) return
+    await bouger(q, c.skus, 'vendu = vendu - $2')
+    await q.query('UPDATE billets SET annule = true WHERE commande = $1', [c.id])
+  })
+}

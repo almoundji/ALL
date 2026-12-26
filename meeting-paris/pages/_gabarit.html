@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{titre}} | Meeting Pastef France</title>
+<meta name="description" content="{{description}}">
+<meta name="robots" content="{{robots}}">
+<meta property="og:title" content="{{titre}} | Meeting Pastef France">
+<meta property="og:description" content="{{description}}">
+<meta property="og:image" content="/images/sonko-meeting.jpg">
+<meta name="theme-color" content="#006725">
+<link rel="icon" href="/images/favicon.png">
+<link rel="preload" href="/polices/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="{{classe}}">
+<a class="evite" href="#contenu">Aller au contenu</a>
+<div id="bandeau-demo" hidden>Démonstration : paiements simulés, prix et quantités provisoires.</div>
+<header class="tete">
+  <a class="logo" href="/"><img src="/images/logo-blanc.png" alt="Pastef, Patriotes du Sénégal" width="136" height="50"></a>
+  <nav aria-label="Principale">
+    <a href="/" data-nav>Accueil</a>
+    <a href="/billetterie" data-nav>Billetterie</a>
+    <a href="/boutique" data-nav>Boutique</a>
+    <a href="/panier" data-nav>Panier<span id="compte" hidden></span></a>
+  </nav>
+</header>
+<main id="contenu">
+{{contenu}}
+</main>
+<footer>
+  <div class="large">
+    <div><img src="/images/logo-blanc.png" alt="" width="136" height="50"><p>Meeting Pastef France, à Paris.</p></div>
+    <div><h2>Le meeting</h2><a href="/billetterie">Billetterie</a><a href="/boutique">Boutique</a><a href="/panier">Panier</a></div>
+    <div><h2>Informations</h2><a href="/cgv">Conditions de vente</a><a href="/confidentialite">Données personnelles</a><a href="/mentions-legales">Mentions légales</a></div>
+    <div><h2>Le parti</h2><a href="https://pastef.app/">Site officiel de Pastef</a></div>
+  </div>
+</footer>
+<script type="module" src="/js/commun.js"></script>
+{{script}}
+</body>
+</html>

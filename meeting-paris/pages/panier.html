@@ -1,0 +1,42 @@
+<!--
+titre: Panier
+script: panier.js
+prive: oui
+-->
+<div class="titre-page"><div class="large"><h1>Panier</h1></div></div>
+<section class="bande"><div class="large">
+  <div id="vide" class="note" hidden><p>Votre panier est vide.</p><p><a class="bouton vert" href="/billetterie">Réserver ma place</a> <a class="bouton contour" href="/boutique">Voir la boutique</a></p></div>
+  <form id="commande" class="deux" hidden>
+    <div>
+      <div id="lignes"></div>
+      <fieldset id="bloc-porteurs"><legend>Nom sur chaque billet</legend><div id="porteurs" class="champs"></div></fieldset>
+      <fieldset><legend>Vos coordonnées</legend><div class="champs">
+        <label>Prénom<input name="prenom" autocomplete="given-name" maxlength="60" required></label>
+        <label>Nom<input name="nom" autocomplete="family-name" maxlength="60" required></label>
+        <label>Adresse e-mail<input name="courriel" type="email" autocomplete="email" required></label>
+        <label>Téléphone (facultatif)<input name="telephone" type="tel" autocomplete="tel" maxlength="25"></label>
+      </div></fieldset>
+      <fieldset id="bloc-livraison"><legend>Vos articles de la boutique</legend>
+        <div class="options"><label class="option"><input type="radio" name="livraison" value="sur_place" checked><span><b>Retrait sur place</b><small>Le jour du meeting</small></span><strong>Gratuit</strong></label>
+        <label class="option"><input type="radio" name="livraison" value="domicile"><span><b>Livraison à domicile</b><small>En France</small></span><strong id="port"></strong></label></div>
+        <div id="adresse" class="champs" hidden>
+          <label class="tout">Adresse<input name="rue" autocomplete="address-line1" maxlength="160"></label>
+          <label class="tout">Complément (facultatif)<input name="complement" autocomplete="address-line2" maxlength="100"></label>
+          <label>Code postal<input name="cp" autocomplete="postal-code" inputmode="numeric" pattern="[0-9]{5}" title="5 chiffres"></label>
+          <label>Ville<input name="ville" autocomplete="address-level2" maxlength="80"></label>
+        </div>
+      </fieldset>
+    </div>
+    <aside class="talon"><div class="talon-haut"><span>Meeting Pastef France</span><b>Votre commande</b></div>
+      <div class="talon-bas">
+        <p class="ligne-total"><span>Articles</span><span id="sous-total"></span></p>
+        <p class="ligne-total" id="ligne-port"><span>Livraison</span><span id="r-port"></span></p>
+        <p class="total"><span>Total</span><b id="total"></b></p>
+        <label class="case"><input type="checkbox" name="cgv" required><span>J’accepte les <a href="/cgv" target="_blank">conditions de vente</a>.</span></label>
+        <label class="case"><input type="checkbox" name="consentement" required><span>J’accepte le traitement de mes données pour cette commande. Elle peut révéler une opinion politique. <a href="/confidentialite" target="_blank">En savoir plus</a></span></label>
+        <div class="captcha"></div>
+        <button class="bouton rouge plein">Commander et payer</button>
+        <p class="message" role="alert"></p>
+      </div></aside>
+  </form>
+</div></section>

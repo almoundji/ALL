@@ -1,0 +1,25 @@
+<!--
+titre: Billetterie
+description: Choisissez votre place pour le meeting de Paris, seule ou avec un pack de goodies.
+script: billetterie.js
+-->
+<div class="titre-page"><div class="large"><h1>Billetterie</h1><p id="quand">Date et salle bientôt annoncées</p></div></div>
+<section class="bande filigrane"><div class="large">
+  <p id="info" class="note" hidden></p>
+  <form id="choix" class="deux" hidden>
+    <div>
+      <fieldset><legend>Votre place</legend><div id="places" class="options"></div></fieldset>
+      <fieldset><legend>Votre pack</legend><div id="packs" class="options"></div></fieldset>
+    </div>
+    <aside class="talon" aria-label="Récapitulatif">
+      <div class="talon-haut"><span>Meeting Pastef France</span><b id="r-place"></b><span id="r-pack"></span></div>
+      <div class="talon-bas">
+        <label id="bloc-taille" hidden>Taille du t-shirt<select id="taille"></select></label>
+        <label>Nombre de billets<select id="quantite"></select></label>
+        <p class="total"><span>Total</span><b id="r-total"></b></p>
+        <button class="bouton rouge plein">Ajouter au panier</button>
+        <p class="message" role="status"></p>
+      </div>
+    </aside>
+  </form>
+</div></section>

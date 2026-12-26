@@ -1,0 +1,16 @@
+<!--
+titre: Contrôle des entrées
+script: controle.js
+prive: oui
+classe: outil
+-->
+<div class="titre-page"><div class="large"><h1>Contrôle des entrées</h1><p id="affluence"></p></div></div>
+<section class="bande"><div class="large etroit">
+  <form id="connexion" class="formulaire" hidden><label>Code de l’équipe<input id="code" type="password" autocomplete="current-password" required></label><button class="bouton vert">Se connecter</button><p class="message" role="alert"></p></form>
+  <div id="scan" hidden>
+    <div class="viseur"><video playsinline muted></video><div id="verdict" role="status" hidden></div></div>
+    <p class="actions"><button class="bouton vert" id="camera" type="button">Activer la caméra</button></p>
+    <form id="manuel" class="formulaire"><label>Lecteur externe ou saisie du QR code<input id="qr" autocomplete="off" autocapitalize="off" spellcheck="false"></label><button class="bouton contour">Vérifier</button></form>
+  </div>
+</div></section>
+<script src="/js/jsQR.js" defer></script>

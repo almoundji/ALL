@@ -1,0 +1,60 @@
+<!--
+titre: Ousmane Sonko à Paris
+description: Réservez votre place pour le grand meeting d’Ousmane Sonko à Paris et découvrez la boutique officielle du meeting.
+classe: accueil
+script: accueil.js
+-->
+<section class="hero">
+  <img src="/images/sonko-meeting.jpg" alt="Ousmane Sonko, micro en main, devant une salle comble" width="1280" height="853" fetchpriority="high">
+  <video id="fond" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+  <div class="large">
+    <p class="surtitre">Meeting Pastef France</p>
+    <h1>Ousmane Sonko à Paris</h1>
+    <p id="quand" class="quand">Date et salle bientôt annoncées</p>
+    <div class="actions">
+      <a id="reserver" class="bouton rouge" href="/billetterie">Réserver ma place</a>
+      <button id="voir-teaser" class="bouton verre" type="button"><svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true"><path d="M0 0l12 7-12 7z" fill="currentColor"/></svg>Voir le teaser</button>
+    </div>
+  </div>
+</section>
+<div class="duo">
+  <a href="/billetterie"><b>Billetterie</b><span id="duo-prix">Votre place, seule ou avec un pack de goodies</span></a>
+  <a href="/boutique"><b>Boutique</b><span>Le polo, l’écharpe, la casquette du meeting</span></a>
+</div>
+<section class="bande" id="alerte" hidden>
+  <div class="large alerte">
+    <div><h2>Soyez prévenu en premier</h2><p>Laissez votre e-mail : vous recevrez la date, la salle et l’ouverture de la billetterie.</p></div>
+    <form id="form-alerte" class="formulaire">
+      <label>Prénom<input name="prenom" autocomplete="given-name" maxlength="60" required></label>
+      <label>Adresse e-mail<input name="courriel" type="email" autocomplete="email" required></label>
+      <label class="case"><input type="checkbox" name="consentement" required><span>J’accepte que mes coordonnées servent à m’informer de ce meeting. Cette inscription peut révéler une opinion politique ; je peux demander son retrait à tout moment. <a href="/confidentialite">En savoir plus</a></span></label>
+      <div class="captcha"></div>
+      <button class="bouton vert">Me prévenir</button>
+      <p class="message" role="status"></p>
+    </form>
+  </div>
+</section>
+<section class="bande filigrane">
+  <div class="large">
+    <div class="titre-section"><h2>Choisissez votre place</h2><a class="lien" href="/billetterie">Voir la billetterie</a></div>
+    <div id="places" class="places"></div>
+  </div>
+</section>
+<section class="bande gris">
+  <div class="large">
+    <div class="titre-section"><h2>Portez les couleurs du meeting</h2><a class="lien" href="/boutique">Voir la boutique</a></div>
+    <div id="vedettes" class="grille"></div>
+  </div>
+</section>
+<section class="bande">
+  <div class="large">
+    <h2>Comment ça marche</h2>
+    <dl class="questions">
+      <div><dt>Comment recevoir mon billet ?</dt><dd>Dès le paiement, chaque billet reçoit son QR code. Vous le retrouvez à l’écran et par e-mail.</dd></div>
+      <div><dt>Que montrer à l’entrée ?</dt><dd>Le QR code, sur votre téléphone ou imprimé. Il ne fonctionne qu’une seule fois.</dd></div>
+      <div><dt>Où retirer les goodies de mon pack ?</dt><dd>Sur place, le jour du meeting, avec votre billet.</dd></div>
+      <div><dt>Et mes achats en boutique ?</dt><dd>Retrait gratuit le jour du meeting, ou livraison à domicile en France.</dd></div>
+    </dl>
+  </div>
+</section>
+<dialog id="teaser" aria-label="Teaser du meeting"><button type="button" class="fermer" aria-label="Fermer">×</button><video controls playsinline preload="none"></video></dialog>

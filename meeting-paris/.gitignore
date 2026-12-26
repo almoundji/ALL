@@ -1,0 +1,7 @@
+node_modules/
+.netlify/
+.env
+.donnees/
+public/*.html
+public/js/jsQR.js
+public/polices/
