@@ -1,5 +1,5 @@
 import type { Base } from './db.mts'
-import { courrielValide, jourReel, maintenant, texte } from './commandes.mts'
+import { courrielValide, telephone, jourReel, maintenant, texte } from './commandes.mts'
 import { Refus, code } from './securite.mts'
 
 export const STATUTS = ['nouvelle', 'en_cours', 'confirmee', 'refusee']
@@ -32,14 +32,14 @@ export async function creerDelegation(db: Base, d: any) {
   await db.query(`INSERT INTO delegations (id, genre, point_focal, delegation, ville, pays, prenom, nom, courriel, telephone, personnes, zone, lits, arrivee, depart, message)
     VALUES ($1,$2,(SELECT id FROM points_focaux WHERE autres_pays AND $2 = 'pays'),$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)`,
     [id, d.genre, texte(d.delegation, 'Nom de la délégation', 120, 2), texte(d.ville, 'Ville', 80), pays,
-      texte(d.chef?.prenom, 'Prénom', 60), texte(d.chef?.nom, 'Nom', 60), courrielValide(d.chef?.courriel), texte(d.chef?.telephone, 'Téléphone', 25, 6),
+      texte(d.chef?.prenom, 'Prénom', 60), texte(d.chef?.nom, 'Nom', 60), courrielValide(d.chef?.courriel), telephone(d.chef?.telephone),
       personnes, zone, lits, arrivee, depart, String(d.message || '').trim().slice(0, 1000) || null])
   return id
 }
 
 /** Crée ou modifie un point focal. Un seul à la fois guide les délégations d'autres pays. */
 export async function enregistrerPointFocal(db: Base, d: any) {
-  const v = [texte(d.nom, 'Nom', 120, 2), texte(d.telephone, 'Téléphone', 25, 6), courrielValide(d.courriel), texte(d.ville, 'Ville en France', 80, 2), String(d.perimetre || '').trim().slice(0, 200), d.autresPays === true]
+  const v = [texte(d.nom, 'Nom', 120, 2), telephone(d.telephone), courrielValide(d.courriel), texte(d.ville, 'Ville en France', 80, 2), String(d.perimetre || '').trim().slice(0, 200), d.autresPays === true]
   const id = d.id ? String(d.id) : `PF-${code(6)}`
   await db.tx(async q => {
     await q.query(`SELECT pg_advisory_xact_lock(hashtext('points_focaux'))`)

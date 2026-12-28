@@ -29,6 +29,14 @@ test('suivi des ventes : périodes à l’heure de Paris, répartition, rembours
   assert.deepEqual([t.total, t.billets, t.jours.length, tout.jours.length, tout.total], [23290, 3, 30, 11, 23290])
   assert.equal(t.tarifs.find((x: any) => x.nom === 'VIP').quantite, 1)
   assert.equal(t.packs.reduce((n: number, x: any) => n + x.montant, 0), t.totalBilletterie)
+  // Pays (début du numéro seulement), délégations et rendez-vous.
+  await vendre(panier([place()], { contact: { prenom: 'A', nom: 'B', courriel: 'tel@example.org', telephone: '+221 77 000 00 00' } }), '1 day', 'p4')
+  const g = { genre: 'pays', delegation: 'Groupe', ville: 'Dakar', pays: 'Sénégal', personnes: 20, chef: { prenom: 'A', nom: 'B', courriel: 'a@example.org', telephone: '+221770000000' }, hebergement: true, zone: 'paris', lits: 5, arrivee: '2099-03-01', depart: '2099-03-03', consentement: true }
+  assert.equal((await appel('/delegations', 'POST', g)).statut, 201)
+  const v = await lire(7)
+  assert.deepEqual(v.indicatifs.find((x: any) => x.debut), { debut: '+2217', quantite: 1, montant: 2500 })
+  assert.deepEqual(v.delegations, [{ genre: 'pays', pays: 'Sénégal', delegation: 'Groupe', ville: 'Dakar', personnes: 20, lits: 5, zone: 'paris', statut: 'nouvelle', suivie: false }])
+  assert.deepEqual(v.rencontres, [])
   // 23 h 30 UTC le 14 janvier : déjà le 15 à Paris.
   await db.query(`UPDATE commandes SET payee_le = '2026-01-14T23:30:00Z' WHERE paiement = 'p2'`)
   assert.equal((await lire(0)).debut, '2026-01-15')

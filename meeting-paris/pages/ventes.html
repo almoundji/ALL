@@ -1,10 +1,10 @@
 <!--
-titre: Suivi des ventes
+titre: Tableau de bord
 script: ventes.js
 prive: oui
 classe: outil
 -->
-<div class="titre-page"><div class="large"><h1>Suivi des ventes</h1><p><a href="/admin">Retour à l’administration</a></p></div></div>
+<div class="titre-page"><div class="large"><h1>Tableau de bord</h1><p><a href="/admin">Retour à l’administration</a></p></div></div>
 <section class="bande gris"><div class="large">
   <p id="refus" hidden>Cette page est réservée à l’administrateur. <a href="/admin">Se connecter</a></p>
   <div id="ventes" hidden>
@@ -23,8 +23,18 @@ classe: outil
         <div class="panneau"><h2>Billets par tarif</h2><div id="t-tarifs"></div></div>
         <div class="panneau"><h2>Billets par pack</h2><div id="t-packs"></div></div>
       </div>
+      <div class="panneau"><h2>Acheteurs par pays</h2><div id="t-pays"></div><p class="precision">D’après l’indicatif du téléphone, facultatif à la commande : ce n’est pas toujours le pays de résidence.</p></div>
       <div class="panneau"><h2>Boutique</h2><div id="t-boutique"></div></div>
       <p class="precision">Montants des commandes payées, livraison comprise, avant les frais de Stripe. Les commandes remboursées en totalité sont retirées des ventes. Un remboursement partiel fait dans Stripe n’est pas déduit ici. Les jours sont comptés à l’heure de Paris.</p>
     </div>
+    <h2 class="partie">Délégations et réservations, à ce jour</h2>
+    <div class="chiffres" id="c-delegations"></div>
+    <div class="deux-tables">
+      <div class="panneau"><h2>Délégations par pays d’origine</h2><div id="t-origines"></div></div>
+      <div class="panneau"><h2>Sections de France</h2><div id="t-sections"></div></div>
+      <div class="panneau"><h2>Suivi des demandes</h2><div id="t-suivi"></div></div>
+      <div class="panneau"><h2>Lits demandés par zone</h2><div id="t-zones"></div></div>
+    </div>
+    <div class="panneau"><h2>Réservations des rendez-vous</h2><div id="t-rencontres"></div></div>
   </div>
 </div></section>

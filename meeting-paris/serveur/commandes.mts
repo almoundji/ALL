@@ -21,6 +21,13 @@ export const texte = (v: unknown, champ: string, max: number, min = 1) => {
   if (s.length < min || s.length > max) throw new Refus(`Vérifiez le champ « ${champ} ».`)
   return s
 }
+/** Numéro international « +33612345678 ». Sans indicatif, le numéro est considéré comme français. */
+export function telephone(v: unknown) {
+  let n = String(v ?? '').replace(/[\s.()/-]/g, '').replace(/^00/, '+')
+  if (/^0[1-9]\d{8}$/.test(n)) n = '+33' + n.slice(1)
+  if (!/^\+[1-9]\d{7,14}$/.test(n) || (n.startsWith('+33') && !/^\+33[1-9]\d{8}$/.test(n))) throw new Refus('Vérifiez le numéro de téléphone et son indicatif.')
+  return n
+}
 /** Heure de Paris, « AAAA-MM-JJTHH:MM » : se compare directement aux dates saisies dans l'administration. */
 export const maintenant = () => new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }).replace(' ', 'T').slice(0, 16)
 export const jourReel = (s: string) => /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s)
@@ -78,7 +85,7 @@ export async function creerCommande(db: Base, d: any) {
   const contact = {
     prenom: texte(d.contact?.prenom, 'Prénom', 60), nom: texte(d.contact?.nom, 'Nom', 60),
     courriel: courrielValide(d.contact?.courriel),
-    telephone: d.contact?.telephone ? texte(d.contact.telephone, 'Téléphone', 25, 6) : null,
+    telephone: d.contact?.telephone ? telephone(d.contact.telephone) : null,
   }
 
   return db.tx(async q => {

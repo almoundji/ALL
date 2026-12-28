@@ -1,5 +1,6 @@
 import { $, api, captcha, catalogue, ecrirePanier, esc, euros, lirePanier, message, options } from './commun.js'
-const f = $('#commande'), zone = f.querySelector('.message')
+import { champTelephone } from './telephone.js'
+const f = $('#commande'), zone = f.querySelector('.message'), tel = champTelephone(f.telephone)
 const c = await catalogue().catch(e => { $('#vide').textContent = e.message; $('#vide').hidden = false })
 if (c) {
   const art = new Map(c.articles.map(a => [a.id, a]))
@@ -52,7 +53,7 @@ if (c) {
     try {
       const { url } = await api('/commandes', 'POST', {
         lignes: panier.map(l => l.genre === 'place' ? { ...l, porteurs: noms.splice(0, l.quantite) } : l),
-        contact: { prenom: v('prenom'), nom: v('nom'), courriel: v('courriel'), telephone: v('telephone') },
+        contact: { prenom: v('prenom'), nom: v('nom'), courriel: v('courriel'), telephone: tel.lire() },
         livraison: v('livraison'), adresse: { rue: v('rue'), complement: v('complement'), cp: v('cp'), ville: v('ville') },
         cgv: f.cgv.checked, consentement: f.consentement.checked, captcha: robot.jeton(),
       })

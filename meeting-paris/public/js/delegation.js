@@ -1,5 +1,7 @@
 import { $, api, captcha, catalogue, esc, message } from './commun.js'
-const f = $('#delegation'), msg = f.querySelector('.message'), v = n => f.elements[n].value
+import { champTelephone } from './telephone.js'
+const f = $('#delegation'), msg = f.querySelector('.message'), v = n => f.elements[n].value, tel = champTelephone(f.telephone)
+f.pays.addEventListener('change', () => tel.proposer(v('pays')))
 f.hebergement.addEventListener('change', () => {
   const oui = f.hebergement.checked
   $('#hebergement').hidden = !oui
@@ -13,6 +15,7 @@ f.addEventListener('change', e => {
   const france = v('genre') === 'france'
   $('#l-nom').textContent = france ? 'Nom de la section' : 'Nom de la délégation'
   $('#b-pays').hidden = france; f.pays.required = !france; f.pays.disabled = france
+  tel.proposer(france ? 'France' : v('pays'))
 })
 let robot
 catalogue().then(c => captcha(f.querySelector('.captcha'), c.turnstile)).then(r => robot = r).catch(e => message(msg, e.message, true))
@@ -22,7 +25,7 @@ f.addEventListener('submit', async e => {
   try {
     const { id } = await api('/delegations', 'POST', {
       genre: v('genre'), delegation: v('delegation'), ville: v('ville'), pays: v('pays'), personnes: Number(v('personnes')),
-      chef: { prenom: v('prenom'), nom: v('nom'), courriel: v('courriel'), telephone: v('telephone') },
+      chef: { prenom: v('prenom'), nom: v('nom'), courriel: v('courriel'), telephone: tel.lire() },
       hebergement: f.hebergement.checked, zone: v('zone'), lits: Number(v('lits')), arrivee: v('arrivee'), depart: v('depart'),
       message: v('message'), consentement: f.consentement.checked, captcha: robot?.jeton(),
     })

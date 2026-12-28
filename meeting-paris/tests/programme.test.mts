@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { ENV, banc, panier, place, stock, suivi } from './outils.mts'
 import { qrBillet } from '../serveur/securite.mts'
 import { lireConfig } from '../serveur/config.mts'
-import { confirmer } from '../serveur/commandes.mts'
+import { confirmer, telephone } from '../serveur/commandes.mts'
 import { creerDelegation } from '../serveur/delegations.mts'
 
 const rdv = { nom: 'Rencontre test', texte: 'Texte', jour: '2099-03-02', debut: '10:30', fin: '13:30', lieu: 'Salle B', capacite: 5, actif: false }
@@ -123,4 +123,9 @@ test('délégation : effacement, modification partielle, dates et caractères in
   assert.equal((await appel(`/admin/delegations/${id}`, 'DELETE')).statut, 401)
   assert.equal((await appel(`/admin/delegations/${id}`, 'DELETE', undefined, { cookie })).statut, 200)
   assert.equal((await db.query('SELECT 1 FROM delegations')).rows.length, 0)
+})
+
+test('téléphone : indicatif +33 par défaut, format international, numéros invalides refusés', () => {
+  for (const [v, n] of [['06 12 34 56 78', '+33612345678'], ['0033612345678', '+33612345678'], ['+221 77 000 00 00', '+221770000000'], ['+39 06 1234 5678', '+390612345678']]) assert.equal(telephone(v), n)
+  for (const v of ['', '12', '+33 6 12', '+330612345678', 'abcdefgh', '612345678', '+1234567890123456']) assert.throws(() => telephone(v), /téléphone/)
 })

@@ -1,14 +1,16 @@
 import { $, api, esc, euros, panne } from './commun.js'
+import { paysDe } from './telephone.js'
 const nb = n => n.toLocaleString('fr-FR'), Z = $('#ventes')
 const jour = (j, o = { day: 'numeric', month: 'short' }) => new Date(j + 'T00:00Z').toLocaleDateString('fr-FR', { timeZone: 'UTC', ...o })
 const pluriel = (n, mot) => `${nb(n)} ${mot}${n > 1 ? 's' : ''}`
 let demande = 0, donnees
 
-/** Tableau avec une barre proportionnelle à la quantité. */
-function table(l, titre) {
-  if (!l.some(x => x.quantite)) return '<p>Aucune vente sur cette période.</p>'
+/** Tableau avec une barre proportionnelle à la quantité. « colonnes » : intitulé et valeur, la quantité en premier. */
+const VENTES = [['Vendus', x => nb(x.quantite)], ['Montant', x => euros(x.montant)]]
+function table(l, titre, colonnes = VENTES, vide = 'Aucune vente sur cette période.') {
+  if (!l.some(x => x.quantite)) return `<p>${vide}</p>`
   const max = Math.max(...l.map(x => x.quantite))
-  return `<table class="barres"><thead><tr><th>${titre}</th><th><span class="lecteur">Proportion</span></th><th>Vendus</th><th>Montant</th></tr></thead><tbody>${l.map(x => `<tr><td>${esc(x.nom)}</td><td><i style="width:${x.quantite / max * 100}%"></i></td><td>${nb(x.quantite)}</td><td>${euros(x.montant)}</td></tr>`).join('')}</tbody></table>`
+  return `<table class="barres"><thead><tr><th>${titre}</th><th><span class="lecteur">Proportion</span></th>${colonnes.map(c => `<th>${c[0]}</th>`).join('')}</tr></thead><tbody>${l.map(x => `<tr><td>${esc(x.nom)}</td><td><i style="width:${x.quantite / max * 100}%"></i></td>${colonnes.map(c => `<td>${c[1](x)}</td>`).join('')}</tr>`).join('')}</tbody></table>`
 }
 /** Graduation ronde au-dessus du maximum. */
 const plafond = m => { const p = 10 ** Math.floor(Math.log10(m)); return [1, 2, 4, 5, 10].map(k => k * p).find(v => v >= m) }
@@ -55,6 +57,33 @@ function afficher(d) {
   $('#t-tarifs').innerHTML = table(d.tarifs, 'Tarif')
   $('#t-packs').innerHTML = table(d.packs, 'Pack')
   $('#t-boutique').innerHTML = table(d.boutique, 'Article')
+  $('#t-pays').innerHTML = table(regrouper(d.indicatifs, x => paysDe(x.debut) || 'Non renseigné', ['montant', 'quantite']), 'Pays', [['Commandes', VENTES[0][1]], VENTES[1]])
+  delegations(d)
+}
+
+/** Additionne les lignes qui portent le même nom, sans tenir compte des accents ni des majuscules. */
+function regrouper(l, nommer, champs) {
+  const m = new Map()
+  for (const x of l) {
+    const nom = nommer(x).trim(), cle = nom.normalize('NFD').replace(/[^\p{L}\d]/gu, '').toLowerCase(), g = m.get(cle) ?? m.set(cle, { nom, quantite: 0 }).get(cle)
+    for (const c of champs) g[c] = (g[c] || 0) + x[c]
+  }
+  return [...m.values()].sort((a, b) => b.quantite - a.quantite)
+}
+const ETATS = { nouvelle: 'Nouvelles', en_cours: 'En cours', confirmee: 'Confirmées', refusee: 'Refusées' }, ZONES = { paris: 'Paris', banlieue: 'Banlieue', indifferent: 'Sans préférence' }
+function delegations(d) {
+  const toutes = d.delegations.map(x => ({ ...x, quantite: x.personnes, groupes: 1 })), l = toutes.filter(x => x.statut !== 'refusee'), somme = c => l.reduce((s, x) => s + x[c], 0)
+  const sans = l.filter(x => !x.suivie).length, reservees = d.rencontres.reduce((s, r) => s + r.vendu, 0), vide = 'Aucune demande pour l’instant.'
+  const c = (v, t, plus) => `<div><b>${nb(v)}</b>${t}<br><small>${plus}</small></div>`
+  $('#c-delegations').innerHTML = c(l.length, l.length > 1 ? 'délégations' : 'délégation', sans ? `${sans} sans point focal` : 'refusées non comptées')
+    + c(somme('personnes'), 'personnes attendues', `${nb(l.filter(x => x.statut === 'confirmee').reduce((s, x) => s + x.personnes, 0))} confirmées`)
+    + c(somme('lits'), 'lits demandés', 'Paris et banlieue') + c(reservees, 'réservations gratuites', pluriel(d.rencontres.length, 'rendez-vous').replace(/ss$/, 's'))
+  const colonnes = [['Personnes', x => nb(x.quantite)], ['Lits', x => nb(x.lits)]], champs = ['quantite', 'lits', 'groupes']
+  $('#t-origines').innerHTML = table(regrouper(l, x => x.genre === 'france' ? 'France' : x.pays, champs), 'Pays', [['Délég.', x => nb(x.groupes)], ...colonnes], vide)
+  $('#t-sections').innerHTML = table(regrouper(l.filter(x => x.genre === 'france'), x => x.delegation, champs), 'Section', colonnes, vide)
+  $('#t-suivi').innerHTML = table(Object.entries(ETATS).map(([k, nom]) => { const g = toutes.filter(x => x.statut === k); return { nom, quantite: g.length, personnes: g.reduce((s, x) => s + x.personnes, 0) } }), 'État', [['Demandes', x => nb(x.quantite)], ['Personnes', x => nb(x.personnes)]], vide)
+  $('#t-zones').innerHTML = table(Object.entries(ZONES).map(([k, nom]) => ({ nom, quantite: l.filter(x => x.zone === k).reduce((s, x) => s + x.lits, 0) })), 'Zone', [['Lits', x => nb(x.quantite)]], 'Aucun lit demandé pour l’instant.')
+  $('#t-rencontres').innerHTML = table(d.rencontres.map(r => ({ nom: `${r.nom}${r.jour ? `, ${jour(r.jour)}` : ''}`, quantite: r.vendu, r })), 'Rendez-vous', [['Réservées', x => `${nb(x.quantite)} sur ${nb(x.r.capacite)}`], ['Entrées', x => nb(x.r.entres)]], d.rencontres.length ? 'Aucune réservation pour l’instant.' : 'Aucun rendez-vous publié pour l’instant.')
 }
 
 async function charger() {

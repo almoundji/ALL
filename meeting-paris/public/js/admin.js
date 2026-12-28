@@ -1,4 +1,5 @@
 import { $, api, esc, euros, message, panne } from './commun.js'
+import { champTelephone } from './telephone.js'
 const T = $('#tableau')
 let minuterie
 const dire = t => { $('#annonce').textContent = t; clearTimeout(minuterie); minuterie = setTimeout(() => $('#annonce').textContent = '', 5000) }
@@ -25,7 +26,7 @@ async function afficher() {
   ${v.litiges ? `<p class="note">${v.litiges} commande(s) en litige bancaire : billets suspendus, à traiter dans Stripe.</p>` : ''}
   ${v.sans_courriel ? `<p class="note">${v.sans_courriel} commande(s) payée(s) sans e-mail de confirmation envoyé.</p>` : ''}
   <div class="chiffres"><div><b>${euros(v.total)}</b>encaissés</div><div><b>${v.commandes}</b>commandes payées${v.reservations ? `, ${v.reservations} réservations gratuites` : ''}</div><div><b>${d.affluence.billets}</b>billets émis, ${d.affluence.entres} entrées</div><div><b>${d.inscrits}</b>inscrits à l’alerte</div></div>
-  <p><a class="bouton vert" href="/ventes">Suivi des ventes</a></p>
+  <p><a class="bouton vert" href="/ventes">Tableau de bord</a></p>
   <div class="panneau" id="stripe"><h2>Paiement Stripe</h2><p>Vérification…</p></div>
   <form class="panneau" id="reglages"><h2>Meeting</h2><div class="champs">
     <label>État des ventes<select name="phase">${Object.entries(PHASES).map(([k, t]) => `<option value="${k}"${k === r.phase ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -66,8 +67,11 @@ function montrerDelegations({ delegations: l, points }, fiches) {
       <p class="actions"><button class="bouton ${p ? 'vert' : 'contour'}">${p ? 'Enregistrer' : 'Ajouter'}</button>${p ? '<button type="button" class="lien" data-supprimer>Supprimer</button>' : ''}</p></form>`
   }
   $('#delegations').innerHTML = bloc('Sections de France', 'france') + bloc('Autres pays', 'pays')
-  if (fiches) $('#points').innerHTML = points.map(fiche).join('') + fiche()
+  if (!fiches) return
+  $('#points').innerHTML = points.map(fiche).join('') + fiche()
+  for (const f of $('#points').querySelectorAll('form')) telephones.set(f, champTelephone(f.elements.telephone))
 }
+const telephones = new WeakMap()
 /** « fiches » : redessine aussi les points focaux, ce qui efface une saisie en cours. */
 const chargerDelegations = async (fiches = true) => montrerDelegations(await api('/admin/delegations'), fiches)
 const rencontres = d => d.articles.filter(a => a.genre === 'rencontre').map(a => rencontre(a, d.stocks.find(s => s.sku === a.id))).join('') + rencontre()
@@ -103,7 +107,7 @@ T.addEventListener('submit', async e => {
   }
   if ('point' in f.dataset) {
     const v = n => f.elements[n].value
-    try { await api('/admin/points-focaux', 'POST', { id: f.dataset.point || undefined, nom: v('nom'), ville: v('ville'), telephone: v('telephone'), courriel: v('courriel'), perimetre: v('perimetre'), autresPays: f.elements.autresPays.checked }); await chargerDelegations(); dire('Enregistré.') } catch (err) { dire(err.message) }
+    try { await api('/admin/points-focaux', 'POST', { id: f.dataset.point || undefined, nom: v('nom'), ville: v('ville'), telephone: telephones.get(f).lire(), courriel: v('courriel'), perimetre: v('perimetre'), autresPays: f.elements.autresPays.checked }); await chargerDelegations(); dire('Enregistré.') } catch (err) { dire(err.message) }
     return
   }
   if ('rencontre' in f.dataset) {
