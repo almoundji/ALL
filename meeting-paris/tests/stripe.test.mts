@@ -87,3 +87,11 @@ test('clés : production ignorée en démonstration, test refusée en vente rée
   assert.ok(manquants(lireConfig({ ...ENV, ...CLE, MODE_DEMO: '' })).some(m => m.includes('clé de test')))
   assert.ok(!manquants(lireConfig({ ...ENV, MODE_DEMO: '', STRIPE_SECRET_KEY: 'sk_live_x' })).some(m => m.startsWith('STRIPE')))
 })
+
+test('clé Stripe inutilisable : raison donnée, clé jamais révélée', async () => {
+  for (const [cle, refus] of [['', 'absente'], ['pk_test_x', 'publique'], ['sk_live_x', 'reelle'], ['abc', 'format']]) {
+    const { appel } = await banc({ STRIPE_SECRET_KEY: cle }), { cookie } = await appel('/session', 'POST', { code: 'demo-admin' })
+    assert.deepEqual((await appel('/admin/stripe', 'GET', undefined, { cookie })).d, { cle: false, refus })
+  }
+  assert.equal(lireConfig({ ...ENV, STRIPE_SECRET_KEY: ' sk_test_x\n' }).stripeCle, 'sk_test_x')
+})

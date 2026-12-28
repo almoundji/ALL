@@ -124,7 +124,7 @@ export async function activerWebhook(c: Config, db: Base) {
 }
 
 export async function etatStripe(c: Config, db: Base) {
-  if (!c.stripeCle) return { cle: false }
+  if (!c.stripeCle) return { cle: false, refus: c.stripeRefus }
   const etat = { cle: true, test: c.stripeTest, valide: true, erreur: '', compte: '', webhook: !!await secretWebhook(c, db), joignable: false }
   try { await client(c).checkout.sessions.list({ limit: 1 }) }
   catch (e) { etat.valide = false; etat.erreur = (e as Error).message }

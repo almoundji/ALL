@@ -81,7 +81,7 @@ function rencontre(a, s) {
 function montrerStripe(s) {
   const bouton = t => `<p><button type="button" class="bouton vert" data-stripe>${t}</button></p>`
   $('#stripe').innerHTML = '<h2>Paiement Stripe</h2>' + (
-    !s.cle ? '<p>Paiement simulé : aucune clé Stripe utilisable. Ajoutez STRIPE_SECRET_KEY dans Netlify, puis redéployez. En démonstration, seule une clé de test (sk_test_…) est acceptée.</p>'
+    !s.cle ? `<p>Paiement simulé. ${{ reelle: 'La clé enregistrée est une clé réelle : en démonstration, seule une clé de test (sk_test_…) est acceptée.', publique: 'La clé enregistrée est la clé publique (pk_…) : il faut la clé secrète (sk_test_…).', format: 'La valeur enregistrée n’est pas une clé secrète Stripe : elle doit commencer par sk_test_.' }[s.refus] || 'Aucune clé Stripe : ajoutez STRIPE_SECRET_KEY (sk_test_…) dans Netlify, puis redéployez.'}</p>`
     : !s.valide ? `<p class="message erreur">La clé Stripe ne fonctionne pas : ${esc(s.erreur)}</p>`
     : `<p><b>${s.test ? 'Connecté en mode test : aucune somme réelle.' : 'Connecté en production : paiements réels.'}</b>${s.compte ? `<br>Compte Stripe : ${esc(s.compte)}. Vérifiez que c’est bien celui qui doit encaisser.` : ''}</p>` + (
       !s.webhook ? '<p>Activez les notifications pour que les billets partent même si l’acheteur ferme la page après le paiement.</p>' + bouton('Activer les notifications')

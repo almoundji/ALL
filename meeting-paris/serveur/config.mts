@@ -8,6 +8,8 @@ export interface Config {
   stripeCle: string
   /** Clé Stripe de test : aucune somme réelle n'est débitée. */
   stripeTest: boolean
+  /** Pourquoi la clé fournie n'est pas utilisable, sans jamais la révéler. */
+  stripeRefus: '' | 'absente' | 'publique' | 'reelle' | 'format'
   stripeWebhook: string
   turnstileSite: string
   turnstileSecret: string
@@ -19,7 +21,7 @@ export interface Config {
 
 export function lireConfig(env: Record<string, string | undefined>): Config {
   const demo = env.MODE_DEMO === '1'
-  const cle = env.STRIPE_SECRET_KEY || '', test = /^(sk|rk)_test_/.test(cle)
+  const cle = (env.STRIPE_SECRET_KEY || '').trim(), test = /^(sk|rk)_test_/.test(cle)
   const v = (cle: string) => env[cle] || ''
   return {
     demo,
@@ -31,6 +33,7 @@ export function lireConfig(env: Record<string, string | undefined>): Config {
     // En démonstration, une clé de production est ignorée : personne ne doit pouvoir y être débité.
     stripeCle: demo && !test ? '' : cle,
     stripeTest: test,
+    stripeRefus: !cle ? 'absente' : cle.startsWith('pk_') ? 'publique' : !/^(sk|rk)_(test|live)_/.test(cle) ? 'format' : demo && !test ? 'reelle' : '',
     stripeWebhook: v('STRIPE_WEBHOOK_SECRET'),
     turnstileSite: v('TURNSTILE_SITE_KEY'),
     turnstileSecret: v('TURNSTILE_SECRET_KEY'),
