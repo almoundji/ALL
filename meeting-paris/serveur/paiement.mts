@@ -1,8 +1,8 @@
 import Stripe from 'stripe'
 import type { Base } from './db.mts'
 import type { Config } from './config.mts'
-import { hmac } from './securite.mts'
-import { confirmer, liberer, rembourser } from './commandes.mts'
+import { empreinteCle } from './securite.mts'
+import { confirmer, liberer, rembourser, suspendre } from './commandes.mts'
 
 const client = (c: Config) => new Stripe(c.stripeCle, { httpClient: Stripe.createFetchHttpClient() })
 
@@ -35,8 +35,15 @@ export async function ouvrirPaiement(c: Config, db: Base, cmd: Awaited<ReturnTyp
   }
 }
 
+const ident = (x: string | { id: string }) => typeof x === 'string' ? x : x.id
+async function siRemboursee(db: Base, ch: Stripe.Charge) {
+  if (!ch.refunded || !ch.payment_intent) return false
+  await rembourser(db, ident(ch.payment_intent), ch.metadata?.commande || null)
+  return true
+}
+
 async function siPayee(db: Base, s: Stripe.Checkout.Session) {
-  if (s.payment_status !== 'paid' || !s.client_reference_id) return null
+  if (s.payment_status === 'unpaid' || !s.payment_status || !s.client_reference_id) return null // « no_payment_required » : total de 0 €
   const neuf = await confirmer(db, s.client_reference_id, s.payment_intent as string | null, s.amount_total ?? -1)
   return neuf ? s.client_reference_id : null
 }
@@ -53,7 +60,11 @@ export async function traiterWebhook(c: Config, db: Base, secret: string, corps:
       if (ev.data.object.client_reference_id) await liberer(db, ev.data.object.client_reference_id)
       return null
     case 'charge.refunded':
-      if (ev.data.object.refunded && ev.data.object.payment_intent) await rembourser(db, ev.data.object.payment_intent as string)
+      await siRemboursee(db, ev.data.object)
+      return null
+    case 'charge.dispute.created':
+    case 'charge.dispute.closed':
+      if (ev.data.object.payment_intent) await suspendre(db, ident(ev.data.object.payment_intent), ev.data.object.status !== 'won' && ev.data.object.status !== 'warning_closed')
       return null
   }
   return null
@@ -61,7 +72,13 @@ export async function traiterWebhook(c: Config, db: Base, secret: string, corps:
 
 /** Filet de sécurité au retour du client, si le webhook tarde. */
 export async function verifierPaiement(c: Config, db: Base, session: string) {
-  return siPayee(db, await client(c).checkout.sessions.retrieve(session))
+  const s = await client(c).checkout.sessions.retrieve(session, { expand: ['payment_intent.latest_charge'] })
+  const pi = s.payment_intent
+  if (pi && typeof pi !== 'string') {
+    if (pi.latest_charge && typeof pi.latest_charge !== 'string' && await siRemboursee(db, { ...pi.latest_charge, payment_intent: pi.id, metadata: { commande: s.client_reference_id || '' } } as Stripe.Charge)) return null
+    s.payment_intent = pi.id
+  }
+  return siPayee(db, s)
 }
 
 /** Commandes récentes dont le paiement a pu aboutir sans que nous en soyons avertis. Renvoie celles confirmées. */
@@ -74,15 +91,20 @@ export async function rattraper(c: Config, db: Base) {
       try { if (await verifierPaiement(c, db, r.session_stripe)) payees.push(r.id) }
       catch (e) { console.error('rattrapage', r.id, (e as Error).message) }
     }))
+  // Remboursements faits dans Stripe dont la notification s'est perdue.
+  try {
+    const { data } = await client(c).refunds.list({ limit: 100, created: { gte: Math.floor(Date.now() / 1000) - 3 * 86400 }, expand: ['data.charge'] })
+    for (const r of data) if (r.charge && typeof r.charge !== 'string') await siRemboursee(db, r.charge)
+  } catch (e) { console.error('remboursements', (e as Error).message) }
   return payees
 }
 
 // --- Notifications (webhook) : créées depuis /admin, secret conservé en base ---
 const EVENEMENTS = ['checkout.session.completed', 'checkout.session.async_payment_succeeded', 'checkout.session.async_payment_failed',
-  'checkout.session.expired', 'charge.refunded'] as const
+  'checkout.session.expired', 'charge.refunded', 'charge.dispute.created', 'charge.dispute.closed'] as const
 type Webhook = { id: string; secret: string; cle: string }
 /** Empreinte de la clé : un webhook créé avec une autre clé (test ou production) n'est pas réutilisé. */
-const empreinte = (c: Config) => hmac(c.sessionSecret, c.stripeCle).slice(0, 16)
+const empreinte = (c: Config) => empreinteCle(c.stripeCle)
 
 async function webhookEnregistre(c: Config, db: Base): Promise<Webhook | null> {
   const { rows: [r] } = await db.query(`SELECT valeur FROM reglages WHERE cle = 'stripe_webhook'`)

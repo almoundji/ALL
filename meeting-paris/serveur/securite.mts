@@ -16,6 +16,8 @@ export const hmac = (secret: string, texte: string) => {
   if (!secret) throw new Error('SESSION_SECRET ou BILLET_SECRET absent')
   return createHmac('sha256', secret).update(texte).digest('base64url')
 }
+/** Reconnaît une clé sans la conserver ; indépendante de SESSION_SECRET, qui peut changer. */
+export const empreinteCle = (cle: string) => hmac('empreinte', cle).slice(0, 16)
 export function egal(a: string, b: string) {
   // Comparaison d'empreintes : durée indépendante du contenu et de la longueur.
   const e = (s: string) => createHmac('sha256', 'cmp').update(s).digest()
@@ -32,20 +34,34 @@ export function lireQr(c: Config, texte: string): string | null {
 // --- Sessions admin / contrôle ---
 export type Role = 'admin' | 'controle'
 const DUREE = 12 * 3600
+// Signature liée au mot de passe du rôle : le changer ferme aussitôt les sessions ouvertes avec l'ancien.
+const signer = (c: Config, role: string, corps: string) => hmac(`${c.sessionSecret}|${role === 'admin' ? c.adminMotDePasse : c.controleCode}`, corps)
 export function creerSession(c: Config, role: Role) {
-  const corps = `${role}.${Math.floor(Date.now() / 1000) + DUREE}`
-  return { valeur: `${corps}.${hmac(c.sessionSecret, corps)}`, duree: DUREE }
+  const corps = `${role}.${Math.floor(Date.now() / 1000) + DUREE}.${code(16)}`
+  return { valeur: `${corps}.${signer(c, role, corps)}`, duree: DUREE }
 }
-export function lireSession(c: Config, valeur: string | undefined): Role | null {
+function decoder(c: Config, valeur: string | undefined) {
   if (!valeur || !c.sessionSecret) return null
-  const [role, exp, sig] = valeur.split('.')
-  if (!sig || !egal(hmac(c.sessionSecret, `${role}.${exp}`), sig) || Number(exp) < Date.now() / 1000) return null
-  return role === 'admin' || role === 'controle' ? role : null
+  const [role, exp, id, sig] = valeur.split('.')
+  if (!sig || !egal(signer(c, role, `${role}.${exp}.${id}`), sig) || Number(exp) < Date.now() / 1000) return null
+  return role === 'admin' || role === 'controle' ? { role: role as Role, exp: Number(exp), cle: `sortie:${id}` } : null
+}
+export async function lireSession(db: Requeteur, c: Config, valeur: string | undefined): Promise<Role | null> {
+  const s = decoder(c, valeur)
+  if (!s || (await db.query('SELECT 1 FROM limites WHERE cle = $1', [s.cle])).rows[0]) return null
+  return s.role
+}
+/** Déconnexion : la session est notée dans « limites » jusqu'à son terme, puis effacée par le ménage. */
+export async function fermerSession(db: Requeteur, c: Config, valeur: string | undefined) {
+  const s = decoder(c, valeur)
+  if (s) await db.query('INSERT INTO limites VALUES ($1,$2,1) ON CONFLICT DO NOTHING', [s.cle, s.exp])
 }
 
 // --- Limitation de débit, par adresse IP (hachée, jamais stockée en clair) ---
 export function adresseIp(c: Config, ctx: Context): string {
-  return (c.derriereCloudflare && ctx.req.header('cf-connecting-ip'))
+  // Sans le secret ajouté par Cloudflare, l'en-tête a pu être inventé en appelant Netlify directement.
+  const parCloudflare = c.cloudflareSecret && egal(ctx.req.header('x-secret-cloudflare') || '', c.cloudflareSecret)
+  return (parCloudflare && ctx.req.header('cf-connecting-ip'))
     || ctx.req.header('x-nf-client-connection-ip')
     || (ctx.env as any)?.incoming?.socket?.remoteAddress || 'inconnue'
 }
@@ -55,6 +71,8 @@ export async function limiter(db: Requeteur, c: Config, ctx: Context, quoi: stri
   const { rows } = await db.query<{ n: number }>(
     'INSERT INTO limites VALUES ($1,$2,1) ON CONFLICT (cle, fenetre) DO UPDATE SET n = limites.n + 1 RETURNING n', [cle, fenetre])
   if (rows[0].n > max) throw new Refus('Trop de tentatives. Patientez quelques minutes puis réessayez.', 429)
+  /** Retire cet essai du décompte. */
+  return () => db.query('UPDATE limites SET n = n - 1 WHERE cle = $1 AND fenetre = $2', [cle, fenetre])
 }
 
 // --- Captcha Cloudflare Turnstile ---

@@ -21,9 +21,10 @@ export async function banc(env: Record<string, string> = {}) {
   return { db, appel }
 }
 export const place = (plus = {}) => ({ genre: 'place', place: 'normal', pack: 'pack-simple', quantite: 1, porteurs: ['Awa Test'], ...plus })
+let client = 0
 export const panier = (lignes: unknown[], plus = {}) => ({
   lignes, cgv: true, consentement: true, livraison: 'sur_place',
-  contact: { prenom: 'Awa', nom: 'Test', courriel: 'awa@example.org' }, ...plus,
+  contact: { prenom: 'Awa', nom: 'Test', courriel: `awa${client++}@example.org` }, ...plus,
 })
 export const suivi = (url: string) => { const [id, jeton] = url.split('#')[1].split('.'); return { id, auth: { authorization: `Bearer ${jeton}` } } }
 export const stock = async (db: any, sku: string) => (await db.query('SELECT capacite, reserve, vendu FROM stocks WHERE sku = $1', [sku])).rows[0]

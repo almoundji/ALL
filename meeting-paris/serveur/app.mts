@@ -4,11 +4,11 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import QRCode from 'qrcode'
 import type { Base } from './db.mts'
 import { manquants, type Config } from './config.mts'
-import { MAX_BILLETS, MAX_PRODUIT, MAX_RESERVATION, annulerReservation, confirmer, courrielValide, creerCommande, liberer, libererExpirees, reglages, reserver } from './commandes.mts'
+import { MAX_BILLETS, MAX_PRODUIT, MAX_RESERVATION, annulerReservation, confirmer, courrielValide, creerCommande, estPassee, jourReel, liberer, libererExpirees, reglages, reserver } from './commandes.mts'
 import { activerWebhook, etatStripe, ouvrirPaiement, rattraper, secretWebhook, traiterWebhook, verifierPaiement } from './paiement.mts'
 import { envoyerConfirmation } from './courriel.mts'
 import { STATUTS, creerDelegation, enregistrerPointFocal } from './delegations.mts'
-import { Refus, code, creerSession, egal, limiter, lireQr, lireSession, qrBillet, verifierCaptcha, type Role } from './securite.mts'
+import { Refus, code, creerSession, egal, fermerSession, limiter, lireQr, lireSession, qrBillet, verifierCaptcha, type Role } from './securite.mts'
 
 export function creerApp(db: Base, c: Config) {
   const app = new Hono().basePath('/api')
@@ -18,7 +18,7 @@ export function creerApp(db: Base, c: Config) {
     // Écritures depuis un autre site refusées (le webhook Stripe est, lui, authentifié par signature).
     const origine = ctx.req.header('origin')
     if (ctx.req.method !== 'GET' && !ctx.req.path.endsWith('/stripe') && origine
-      && new URL(origine).host !== ctx.req.header('host') && origine !== c.urlSite) throw new Refus('Origine refusée.', 403)
+      && (URL.parse(origine)?.host ?? '') !== ctx.req.header('host') && origine !== c.urlSite) throw new Refus('Origine refusée.', 403)
     await next()
     if (!ctx.res.headers.has('cache-control')) ctx.header('cache-control', 'no-store')
   })
@@ -31,11 +31,11 @@ export function creerApp(db: Base, c: Config) {
 
   const json = async (ctx: Context): Promise<any> => {
     const d = await ctx.req.json().catch(() => null)
-    if (!d || typeof d !== 'object') throw new Refus('Requête illisible.')
+    if (!d || typeof d !== 'object' || JSON.stringify(d).includes('\\u0000')) throw new Refus('Requête illisible.')
     return d
   }
-  const exiger = (ctx: Context, ...roles: Role[]) => {
-    const r = lireSession(c, getCookie(ctx, 'mp_session'))
+  const exiger = async (ctx: Context, ...roles: Role[]) => {
+    const r = await lireSession(db, c, getCookie(ctx, 'mp_session'))
     if (!r || !roles.includes(r)) throw new Refus('Connexion requise.', 401)
     return r
   }
@@ -53,7 +53,7 @@ export function creerApp(db: Base, c: Config) {
     const [reg, { rows: articles }, { rows: stocks }] = await Promise.all([
       reglages(db), db.query('SELECT * FROM articles WHERE actif ORDER BY ordre'),
       db.query('SELECT sku, article, taille, greatest(capacite - vendu - reserve, 0) AS reste FROM stocks ORDER BY ordre')])
-    const vue = articles.map(a => ({
+    const vue = articles.filter(a => a.genre !== 'rencontre' || !estPassee(a.infos)).map(a => ({
       id: a.id, genre: a.genre, nom: a.nom, prix: a.prix, ...a.infos,
       // Le stock exact n'est publié que lorsqu'il devient utile à l'acheteur.
       stocks: stocks.filter(s => s.article === a.id).map(s => ({ taille: s.taille, reste: Math.min(s.reste, 21) })),
@@ -85,7 +85,7 @@ export function creerApp(db: Base, c: Config) {
       console.error('vente bloquée, réglages manquants :', manque.join(', '))
       throw new Refus('Le paiement n’est pas encore disponible.', 503)
     }
-    await limiter(db, c, ctx, 'commande', 15, 600)
+    await limiter(db, c, ctx, 'commande', 10, 600)
     const d = await json(ctx)
     await verifierCaptcha(c, ctx, d.captcha)
     const cmd = await creerCommande(db, d)
@@ -105,7 +105,7 @@ export function creerApp(db: Base, c: Config) {
       console.error('réservation bloquée, réglages manquants :', manque.join(', '))
       throw new Refus('Les réservations ne sont pas encore disponibles.', 503)
     }
-    await limiter(db, c, ctx, 'reservation', 10, 3600)
+    await limiter(db, c, ctx, 'reservation', 30, 3600)
     const d = await json(ctx)
     await verifierCaptcha(c, ctx, d.captcha)
     const { id, jeton } = await reserver(db, d)
@@ -166,18 +166,19 @@ export function creerApp(db: Base, c: Config) {
   })
 
   // ---------- Connexion de l'équipe ----------
-  app.get('/session', ctx => ctx.json({ role: lireSession(c, getCookie(ctx, 'mp_session')), demo: c.demo }))
+  app.get('/session', async ctx => ctx.json({ role: await lireSession(db, c, getCookie(ctx, 'mp_session')), demo: c.demo }))
   app.post('/session', async ctx => {
-    await limiter(db, c, ctx, 'connexion', 10, 900)
+    const oublier = await limiter(db, c, ctx, 'connexion', 10, 900)
     const { code: saisi } = await json(ctx)
     const role: Role | null = c.adminMotDePasse && egal(String(saisi), c.adminMotDePasse) ? 'admin'
       : c.controleCode && egal(String(saisi), c.controleCode) ? 'controle' : null
     if (!role) throw new Refus('Code incorrect.', 401)
+    await oublier() // seuls les échecs comptent : toute l'équipe peut partager le même réseau
     const s = creerSession(c, role)
     setCookie(ctx, 'mp_session', s.valeur, { httpOnly: true, sameSite: 'Strict', secure: c.urlSite.startsWith('https'), path: '/', maxAge: s.duree })
     return ctx.json({ role })
   })
-  app.delete('/session', ctx => { deleteCookie(ctx, 'mp_session', { path: '/' }); return ctx.json({ ok: true }) })
+  app.delete('/session', async ctx => { await fermerSession(db, c, getCookie(ctx, 'mp_session')); deleteCookie(ctx, 'mp_session', { path: '/' }); return ctx.json({ ok: true }) })
 
   // ---------- Contrôle à l'entrée ----------
   // « meeting » regroupe toutes les catégories de places ; sinon, identifiant du rendez-vous contrôlé.
@@ -185,12 +186,12 @@ export function creerApp(db: Base, c: Config) {
   const affluence = async (pour: string) => (await db.query(
     `SELECT count(*)::int AS billets, count(entre_le)::int AS entres FROM billets b JOIN articles p ON p.id = b.place WHERE NOT annule AND ${POUR} = $1`, [pour])).rows[0]
   app.get('/controle', async ctx => {
-    exiger(ctx, 'admin', 'controle')
+    await exiger(ctx, 'admin', 'controle')
     const { rows } = await db.query(`SELECT id, nom, infos->>'jour' AS jour FROM articles WHERE genre = 'rencontre' AND (actif OR id IN (SELECT place FROM billets)) ORDER BY infos->>'jour', ordre`)
     return ctx.json({ entrees: [{ id: 'meeting', nom: 'Tera Meeting' }, ...rows], ...await affluence(ctx.req.query('pour') || 'meeting') })
   })
   app.post('/controle', async ctx => {
-    exiger(ctx, 'admin', 'controle')
+    await exiger(ctx, 'admin', 'controle')
     const d = await json(ctx), pour = String(d.pour || 'meeting'), id = lireQr(c, String(d.qr || ''))
     if (!id) return ctx.json({ resultat: 'faux', ...await affluence(pour) })
     // Une seule requête : deux agents qui scannent le même billet ne peuvent pas le valider deux fois.
@@ -202,14 +203,15 @@ export function creerApp(db: Base, c: Config) {
   })
 
   // ---------- Administration ----------
-  app.use('/admin/*', async (ctx, next) => { exiger(ctx, 'admin'); await next() })
+  app.use('/admin/*', async (ctx, next) => { await exiger(ctx, 'admin'); await next() })
 
   app.get('/admin/synthese', async ctx => {
     await libererExpirees(db)
     const [reg, articles, stocks, ventes, jours, inscrits, aff] = await Promise.all([
       reglages(db), db.query('SELECT id, genre, nom, prix, actif, infos FROM articles ORDER BY ordre'), db.query('SELECT * FROM stocks ORDER BY ordre'),
       db.query(`SELECT count(*) FILTER (WHERE total > 0)::int AS commandes, count(*) FILTER (WHERE total = 0)::int AS reservations, coalesce(sum(total),0)::int AS total, count(*) FILTER (WHERE surbooking)::int AS surbooking,
-        count(*) FILTER (WHERE courriel_le IS NULL)::int AS sans_courriel FROM commandes WHERE statut = 'payee'`),
+        count(*) FILTER (WHERE courriel_le IS NULL)::int AS sans_courriel,
+        count(*) FILTER (WHERE total > 0 AND id IN (SELECT commande FROM billets WHERE annule))::int AS litiges FROM commandes WHERE statut = 'payee'`),
       db.query(`SELECT to_char(payee_le AT TIME ZONE 'Europe/Paris', 'YYYY-MM-DD') AS jour, sum(total)::int AS total FROM commandes
         WHERE statut = 'payee' GROUP BY 1 ORDER BY 1 DESC LIMIT 30`),
       db.query('SELECT count(*)::int AS n FROM inscrits'), affluence('meeting')])
@@ -235,15 +237,27 @@ export function creerApp(db: Base, c: Config) {
   })
   app.get('/admin/delegations', async ctx => {
     const [delegations, points] = await Promise.all([
-      db.query(`SELECT *, arrivee::text, depart::text FROM delegations ORDER BY genre, statut = 'nouvelle' DESC, cree_le DESC LIMIT 500`),
+      db.query(`SELECT *, arrivee::text, depart::text FROM delegations ORDER BY genre, statut = 'nouvelle' DESC, cree_le DESC LIMIT 5000`),
       db.query('SELECT * FROM points_focaux ORDER BY nom')])
     return ctx.json({ delegations: delegations.rows, points: points.rows })
   })
   app.patch('/admin/delegations/:id', async ctx => {
     const { statut, point } = await json(ctx)
-    if (!STATUTS.includes(statut)) throw new Refus('Statut inconnu.')
+    if (statut !== undefined && !STATUTS.includes(statut)) throw new Refus('Statut inconnu.')
     if (point && !(await db.query('SELECT 1 FROM points_focaux WHERE id = $1', [String(point)])).rows[0]) throw new Refus('Point focal introuvable.', 404)
-    await db.query('UPDATE delegations SET statut = $2, point_focal = $3 WHERE id = $1', [ctx.req.param('id'), statut, point ? String(point) : null])
+    const { rows } = await db.query('UPDATE delegations SET statut = coalesce($2, statut), point_focal = CASE WHEN $3::boolean THEN $4 ELSE point_focal END WHERE id = $1 RETURNING id',
+      [ctx.req.param('id'), statut ?? null, point !== undefined, point ? String(point) : null])
+    if (!rows[0]) throw new Refus('Délégation introuvable.', 404)
+    return ctx.json({ ok: true })
+  })
+  // Droit à l'effacement
+  app.delete('/admin/delegations/:id', async ctx => {
+    await db.query('DELETE FROM delegations WHERE id = $1', [ctx.req.param('id')])
+    return ctx.json({ ok: true })
+  })
+  app.post('/admin/inscrits/effacer', async ctx => {
+    const { rows } = await db.query('DELETE FROM inscrits WHERE courriel = $1 RETURNING courriel', [courrielValide((await json(ctx)).courriel)])
+    if (!rows[0]) throw new Refus('Aucun inscrit avec cette adresse.', 404)
     return ctx.json({ ok: true })
   })
   app.post('/admin/points-focaux', async ctx => { await enregistrerPointFocal(db, await json(ctx)); return ctx.json({ ok: true }) })
@@ -265,7 +279,7 @@ export function creerApp(db: Base, c: Config) {
     if (!['annonce', 'ouverte', 'fermee'].includes(d.phase)) throw new Refus('Phase inconnue.')
     const net = (v: unknown) => String(v || '').trim().slice(0, 160) || null
     const date = net(d.date)
-    if (date && (!/^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/.test(date) || Number.isNaN(Date.parse(date)))) throw new Refus('Date invalide.')
+    if (date && (!/^.{10}(T([01]\d|2[0-3]):[0-5]\d)?$/.test(date) || !jourReel(date.slice(0, 10)))) throw new Refus('Date invalide.')
     if (!Number.isInteger(d.fraisPort) || d.fraisPort < 0) throw new Refus('Frais de port invalides.')
     await db.tx(async q => {
       for (const [k, v] of Object.entries({ phase: d.phase, evenement: { date, lieu: net(d.lieu), adresse: net(d.adresse), deroule: String(d.deroule || '').trim().slice(0, 400) || null }, frais_port: d.fraisPort }))
@@ -276,7 +290,7 @@ export function creerApp(db: Base, c: Config) {
   app.post('/admin/rencontres', async ctx => {
     const d = await json(ctx), t = (v: unknown, max: number) => String(v || '').trim().slice(0, max)
     const nom = t(d.nom, 120), jour = t(d.jour, 10), debut = t(d.debut, 5), fin = t(d.fin, 5)
-    if (!nom || !/^\d{4}-\d\d-\d\d$/.test(jour) || Number.isNaN(Date.parse(jour))) throw new Refus('Indiquez un titre et une date.')
+    if (!nom || !jourReel(jour)) throw new Refus('Indiquez un titre et une date.')
     if ([debut, fin].some(h => h && !/^([01]\d|2[0-3]):[0-5]\d$/.test(h)) || (fin && !debut)) throw new Refus('Horaires invalides.')
     if (!Number.isInteger(d.capacite) || d.capacite < 0 || d.capacite > 100_000) throw new Refus('Nombre de places invalide.')
     if (typeof d.actif !== 'boolean') throw new Refus('Requête incomplète.')

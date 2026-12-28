@@ -49,11 +49,19 @@ ménage exécuté toutes les 15 minutes.
 
 Netlify absorbe les attaques réseau et le catalogue est mis en cache au bord. L'application limite en plus les
 requêtes par adresse IP et exige le captcha. Si le domaine passe **en mode proxy** par Cloudflare, mettre
-`DERRIERE_CLOUDFLARE=1` : sans cela tous les visiteurs partagent quelques adresses IP et seront bloqués par la
-limitation. Ne pas l'activer sinon, car l'en-tête pourrait alors être falsifié.
+une longue valeur aléatoire dans `CLOUDFLARE_SECRET` et faire ajouter par Cloudflare (Rules > Transform Rules) l'en-tête
+`x-secret-cloudflare` avec cette valeur. Sans cela, tous les visiteurs partagent quelques adresses IP et seront bloqués
+par la limitation. L'en-tête d'adresse IP est ignoré si la valeur ne correspond pas : il ne peut pas être falsifié.
 
 ## Fonctionnement
 
+- Pour ne pas bloquer le stock sans payer : 10 exemplaires par article, 30 articles de boutique par commande,
+  3 commandes impayées à la fois par adresse e-mail.
+- Rendez-vous gratuits : 4 places par adresse e-mail. L'adresse n'est pas vérifiée par un lien de confirmation.
+- Litige bancaire : les billets sont suspendus et `/admin` le signale ; ils sont rétablis si le litige est gagné.
+- Changer `ADMIN_MOT_DE_PASSE` ou `CONTROLE_CODE` puis redéployer ferme les sessions ouvertes avec l'ancien.
+- Effacement à la demande : délégations et inscrits depuis `/admin`. **L'effacement automatique après le meeting reste à
+  ajouter, une fois les durées de conservation décidées.**
 - Le stock est réservé 35 minutes pendant le paiement, dans une transaction : pas de survente. Une commande payée
   après ce délai est honorée ; si elle dépasse le stock, `/admin` la signale.
 - Prix et totaux sont recalculés par le serveur. Le paiement n'est validé que par Stripe.

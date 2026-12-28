@@ -17,6 +17,8 @@ if (c) {
     $('#total').textContent = euros(s + (aLivrer ? c.fraisPort : 0))
     $('#adresse').hidden = !aLivrer
     for (const n of ['rue', 'cp', 'ville']) f.elements[n].required = aLivrer
+    // Un champ masqué mais invalide bloquerait l'envoi sans explication.
+    for (const n of ['rue', 'complement', 'cp', 'ville']) f.elements[n].disabled = !aLivrer
   }
   function afficher() {
     ecrirePanier(panier)

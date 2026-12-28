@@ -3,15 +3,16 @@ const f = $('#delegation'), msg = f.querySelector('.message'), v = n => f.elemen
 f.hebergement.addEventListener('change', () => {
   const oui = f.hebergement.checked
   $('#hebergement').hidden = !oui
-  for (const n of ['lits', 'arrivee', 'depart']) f.elements[n].required = oui
+  for (const n of ['lits', 'arrivee', 'depart']) { f.elements[n].required = oui; f.elements[n].disabled = !oui }
   if (oui && !v('lits')) f.lits.value = v('personnes')
 })
-f.arrivee.addEventListener('change', () => f.depart.min = v('arrivee'))
+f.arrivee.min = f.depart.min = new Date().toLocaleDateString('sv-SE')
+f.arrivee.addEventListener('change', () => f.depart.min = v('arrivee') || f.arrivee.min)
 f.addEventListener('change', e => {
   if (e.target.name !== 'genre') return
   const france = v('genre') === 'france'
   $('#l-nom').textContent = france ? 'Nom de la section' : 'Nom de la délégation'
-  $('#b-pays').hidden = france; f.pays.required = !france
+  $('#b-pays').hidden = france; f.pays.required = !france; f.pays.disabled = france
 })
 let robot
 catalogue().then(c => captcha(f.querySelector('.captcha'), c.turnstile)).then(r => robot = r).catch(e => message(msg, e.message, true))

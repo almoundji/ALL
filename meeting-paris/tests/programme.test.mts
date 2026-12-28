@@ -6,12 +6,13 @@ import { lireConfig } from '../serveur/config.mts'
 import { confirmer } from '../serveur/commandes.mts'
 import { creerDelegation } from '../serveur/delegations.mts'
 
-const rdv = { nom: 'Rencontre test', texte: 'Texte', jour: '2027-03-02', debut: '10:30', fin: '13:30', lieu: 'Salle B', capacite: 5, actif: false }
+const rdv = { nom: 'Rencontre test', texte: 'Texte', jour: '2099-03-02', debut: '10:30', fin: '13:30', lieu: 'Salle B', capacite: 5, actif: false }
 async function prepare() {
   const b = await banc(), { cookie } = await b.appel('/session', 'POST', { code: 'demo-admin' })
   const enregistrer = (d: object) => b.appel('/admin/rencontres', 'POST', d, { cookie })
   const { id } = (await enregistrer(rdv)).d
-  const reserver = (n = 1, plus = {}) => b.appel('/reservations', 'POST', { rencontre: id, porteurs: Array(n).fill('Awa Test'), contact: { prenom: 'Awa', nom: 'Test', courriel: 'awa@example.org' }, consentement: true, ...plus })
+  let client = 0
+  const reserver = (n = 1, plus = {}) => b.appel('/reservations', 'POST', { rencontre: id, porteurs: Array(n).fill('Awa Test'), contact: { prenom: 'Awa', nom: 'Test', courriel: `awa${client++}@example.org` }, consentement: true, ...plus })
   return { ...b, cookie, id, enregistrer, reserver }
 }
 
@@ -26,7 +27,7 @@ test('un brouillon reste invisible et fermé ; publié, il se réserve même en 
   const r = await reserver(2), { id: cmd, auth } = suivi(r.d.url)
   assert.equal(r.statut, 201)
   const c = (await appel(`/commandes/${cmd}`, 'GET', undefined, auth)).d
-  assert.deepEqual([c.statut, c.total, c.billets.length, c.billets[0].rencontre.jour], ['payee', 0, 2, '2027-03-02'])
+  assert.deepEqual([c.statut, c.total, c.billets.length, c.billets[0].rencontre.jour], ['payee', 0, 2, '2099-03-02'])
   assert.equal((await enregistrer({ ...rdv, id, actif: true, capacite: 1 })).statut, 409)
 })
 
@@ -63,8 +64,8 @@ test('le billet d’un rendez-vous n’ouvre pas le meeting, ni l’inverse ; un
 
 test('délégation : demande enregistrée, contrôles, suivi réservé à l’administration', async () => {
   const { db, appel, cookie } = await prepare()
-  const d = { genre: 'pays', delegation: 'Section test', ville: 'Dakar', pays: 'Sénégal', personnes: 30, chef: { prenom: 'Awa', nom: 'Test', courriel: 'awa@example.org', telephone: '+221 77 000 00 00' }, hebergement: true, zone: 'banlieue', lits: 20, arrivee: '2027-03-01', depart: '2027-03-03', consentement: true }
-  for (const mauvais of [{ personnes: 1 }, { genre: '' }, { pays: 'France' }, { personnes: 501 }, { lits: 31 }, { zone: 'lyon' }, { depart: '2027-03-01' }, { arrivee: '' }, { consentement: false }, { chef: { ...d.chef, telephone: '' } }])
+  const d = { genre: 'pays', delegation: 'Section test', ville: 'Dakar', pays: 'Sénégal', personnes: 30, chef: { prenom: 'Awa', nom: 'Test', courriel: 'awa@example.org', telephone: '+221 77 000 00 00' }, hebergement: true, zone: 'banlieue', lits: 20, arrivee: '2099-03-01', depart: '2099-03-03', consentement: true }
+  for (const mauvais of [{ personnes: 1 }, { genre: '' }, { pays: 'France' }, { personnes: 501 }, { lits: 31 }, { zone: 'lyon' }, { depart: '2099-03-01' }, { arrivee: '' }, { consentement: false }, { chef: { ...d.chef, telephone: '' } }])
     assert.equal((await appel('/delegations', 'POST', { ...d, ...mauvais })).statut, 400, JSON.stringify(mauvais))
   const { d: { id }, statut } = await appel('/delegations', 'POST', d)
   assert.equal(statut, 201)
@@ -93,6 +94,33 @@ test('délégation : demande enregistrée, contrôles, suivi réservé à l’ad
   assert.deepEqual(suite.map((x: any) => [x.genre, x.point_focal]), [['france', null], ['pays', guides[0].id]])
   assert.equal((await appel(`/admin/points-focaux/${point}`, 'DELETE', undefined, { cookie })).statut, 200)
   assert.equal((await lire()).delegations.find((x: any) => x.id === id).point_focal, null)
-  assert.deepEqual([l.length, l.find((x: any) => x.id === id).statut, l.find((x: any) => x.id === id).arrivee], [2, 'confirmee', '2027-03-01'])
+  assert.deepEqual([l.length, l.find((x: any) => x.id === id).statut, l.find((x: any) => x.id === id).arrivee], [2, 'confirmee', '2099-03-01'])
   assert.match((await appel('/admin/export/delegations', 'GET', undefined, { cookie })).d, /Section test/)
+})
+
+test('rendez-vous : 4 places par adresse e-mail, même en rafale ; date passée refusée et masquée', async () => {
+  const { appel, id, enregistrer, reserver } = await prepare()
+  await enregistrer({ ...rdv, id, actif: true, capacite: 50 })
+  const contact = { prenom: 'Awa', nom: 'Test', courriel: 'meme@example.org' }
+  const r = await Promise.all([1, 2, 3, 4].map(() => reserver(2, { contact })))
+  assert.deepEqual(r.map(x => x.statut).sort(), [201, 201, 409, 409])
+  await enregistrer({ ...rdv, id, actif: true, capacite: 50, jour: '2020-01-01' })
+  assert.equal((await reserver()).statut, 409)
+  assert.doesNotMatch(JSON.stringify((await appel('/catalogue')).d), /Rencontre test/)
+})
+
+test('délégation : effacement, modification partielle, dates et caractères invalides', async () => {
+  const { appel, cookie, db } = await prepare()
+  const d = { genre: 'pays', delegation: 'Groupe', ville: 'Dakar', pays: 'Sénégal', personnes: 5, chef: { prenom: 'A', nom: 'B', courriel: 'a@example.org', telephone: '0600000000' }, hebergement: true, zone: 'paris', lits: 5, arrivee: '2099-03-01', depart: '2099-03-03', consentement: true }
+  for (const m of [{ arrivee: '2099-02-30' }, { arrivee: '2020-01-01' }, { ville: 'Da\u0000kar' }]) assert.equal((await appel('/delegations', 'POST', { ...d, ...m })).statut, 400)
+  const { id } = (await appel('/delegations', 'POST', d)).d
+  const pf = (nom: string) => appel('/admin/points-focaux', 'POST', { nom, ville: 'Lyon', telephone: '0600000000', courriel: 'm@example.org', autresPays: true }, { cookie })
+  assert.deepEqual((await Promise.all(['Un un', 'Deux', 'Trois'].map(pf))).map(r => r.statut), [200, 200, 200])
+  await appel(`/admin/delegations/${id}`, 'PATCH', { statut: 'en_cours' }, { cookie })
+  const { rows: [x] } = await db.query('SELECT statut, point_focal FROM delegations')
+  assert.equal(x.statut, 'en_cours'); assert.ok(x.point_focal)
+  assert.equal((await appel('/admin/delegations/DEL-RIEN', 'PATCH', { statut: 'en_cours' }, { cookie })).statut, 404)
+  assert.equal((await appel(`/admin/delegations/${id}`, 'DELETE')).statut, 401)
+  assert.equal((await appel(`/admin/delegations/${id}`, 'DELETE', undefined, { cookie })).statut, 200)
+  assert.equal((await db.query('SELECT 1 FROM delegations')).rows.length, 0)
 })

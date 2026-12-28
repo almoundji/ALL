@@ -13,7 +13,8 @@ export interface Config {
   turnstileSecret: string
   resendCle: string
   expediteur: string
-  derriereCloudflare: boolean
+  /** Valeur que Cloudflare ajoute à chaque requête (en-tête x-secret-cloudflare). */
+  cloudflareSecret: string
 }
 
 export function lireConfig(env: Record<string, string | undefined>): Config {
@@ -35,7 +36,7 @@ export function lireConfig(env: Record<string, string | undefined>): Config {
     turnstileSecret: v('TURNSTILE_SECRET_KEY'),
     resendCle: v('RESEND_API_KEY'),
     expediteur: v('COURRIEL_EXPEDITEUR'),
-    derriereCloudflare: env.DERRIERE_CLOUDFLARE === '1',
+    cloudflareSecret: v('CLOUDFLARE_SECRET'),
   }
 }
 

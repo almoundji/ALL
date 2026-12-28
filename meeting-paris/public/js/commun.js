@@ -54,6 +54,16 @@ compter()
 addEventListener('storage', compter)
 
 export function message(zone, texte, erreur = false) { zone.textContent = texte; zone.classList.toggle('erreur', erreur) }
+/** Lance le chargement d'une page ; en cas de panne, l'explique et propose de réessayer. */
+export async function panne(charger) {
+  $('#panne')?.remove()
+  try { await charger() } catch (e) {
+    const n = document.createElement('div'); n.id = 'panne'; n.className = 'note'; n.setAttribute('role', 'alert')
+    n.innerHTML = `<p>${esc(e.message)}</p><p><button type="button" class="bouton vert">Réessayer</button></p>`
+    n.querySelector('button').addEventListener('click', () => { promesse = null; panne(charger) })
+    $('main .bande .large, main .large').prepend(n)
+  }
+}
 export const options = (n, choisi = 1) => Array.from({ length: Math.max(n, 0) }, (_, i) => `<option${i + 1 === choisi ? ' selected' : ''}>${i + 1}</option>`).join('')
 
 /** Captcha Cloudflare Turnstile. Renvoie une fonction donnant le jeton courant. */

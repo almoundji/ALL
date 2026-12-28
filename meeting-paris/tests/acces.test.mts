@@ -35,11 +35,11 @@ test('administration : prix, stock, export protégé des formules', async () => 
   assert.equal((await appel('/admin/commandes?q=awa', 'GET', undefined, { cookie })).d.length, 1)
   assert.match((await appel('/admin/export/billets', 'GET', undefined, { cookie })).d, /"'=1\+1"/)
   assert.match((await appel('/admin/export/commandes', 'GET', undefined, { cookie })).d, /30\.00/)
-  assert.equal((await appel('/admin/reglages', 'PATCH', { phase: 'ouverte', date: '2027-03-01T18:00', lieu: 'Salle', adresse: '', fraisPort: 500 }, { cookie })).statut, 200)
+  assert.equal((await appel('/admin/reglages', 'PATCH', { phase: 'ouverte', date: '2099-03-01T18:00', lieu: 'Salle', adresse: '', fraisPort: 500 }, { cookie })).statut, 200)
   assert.equal((await appel('/catalogue')).d.evenement.lieu, 'Salle')
   const dater = async (date: string) => (await appel('/admin/reglages', 'PATCH', { phase: 'ouverte', date, lieu: '', adresse: '', fraisPort: 500 }, { cookie })).statut
-  assert.deepEqual([await dater('2027-03-01'), await dater('2027-13-01'), await dater('demain')], [200, 400, 400])
-  assert.equal((await dater('2027-03-01')) && (await appel('/catalogue')).d.evenement.date, '2027-03-01')
+  assert.deepEqual([await dater('2099-03-01'), await dater('2099-02-30'), await dater('demain')], [200, 400, 400])
+  assert.equal((await dater('2099-03-01')) && (await appel('/catalogue')).d.evenement.date, '2099-03-01')
   assert.equal((await appel('/session', 'POST', { code: 'demo-admin' }, { origin: 'https://ailleurs.example' })).statut, 403)
 })
 
@@ -73,4 +73,27 @@ test('webhook Stripe : signature exigée, paiement puis remboursement', async ()
   assert.equal(await envoyer('charge.refunded', { refunded: true, payment_intent: 'pi_1' }), 200)
   assert.equal((await stock(db, 'normal')).vendu, 0)
   assert.equal((await db.query('SELECT annule FROM billets')).rows[0].annule, true)
+})
+
+test('sessions : déconnexion et changement de mot de passe les ferment ; les réussites ne bloquent pas l’équipe', async () => {
+  const { db, appel } = await banc(), ip = { 'x-nf-client-connection-ip': '5.5.5.5' }
+  for (let i = 0; i < 15; i++) assert.equal((await appel('/session', 'POST', { code: 'demo-entree' }, ip)).statut, 200)
+  const { cookie } = await appel('/session', 'POST', { code: 'demo-admin' })
+  const autre = (await appel('/session', 'POST', { code: 'demo-admin' })).cookie
+  const statut = async (k: string) => (await appel('/admin/delegations', 'GET', undefined, { cookie: k })).statut
+  assert.equal(await statut(cookie), 200)
+  await appel('/session', 'DELETE', undefined, { cookie })
+  assert.deepEqual([await statut(cookie), await statut(autre)], [401, 200])
+  const { creerApp } = await import('../serveur/app.mts')
+  const neuf = creerApp(db, { ...cfg, adminMotDePasse: 'nouveau' })
+  assert.equal((await neuf.request('/api/admin/delegations', { headers: { cookie: autre } })).status, 401)
+  assert.equal((await appel('/session', 'POST', { code: 'demo-admin' }, { origin: 'null' })).statut, 403)
+})
+
+test('en-tête Cloudflare ignoré sans le secret', async () => {
+  const { appel } = await banc({ CLOUDFLARE_SECRET: 'x' })
+  const essai = async (i: number, plus = {}) => (await appel('/session', 'POST', { code: 'non' }, { 'x-nf-client-connection-ip': '6.6.6.6', 'cf-connecting-ip': `7.7.7.${i}`, ...plus })).statut
+  for (let i = 0; i < 10; i++) await essai(i)
+  assert.equal(await essai(11), 429)
+  assert.equal(await essai(12, { 'x-secret-cloudflare': 'x' }), 401)
 })

@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { ENV, banc, panier, place, stock, suivi } from './outils.mts'
-import { confirmer, liberer } from '../serveur/commandes.mts'
+import { confirmer, liberer, rembourser, suspendre } from '../serveur/commandes.mts'
 import { menage } from '../serveur/app.mts'
 import { lireConfig } from '../serveur/config.mts'
 
@@ -99,4 +99,26 @@ test('hors démo, la vente reste bloquée tant que des réglages manquent', asyn
   assert.equal((await appel('/session', 'POST', { code: '' })).statut, 401)
   assert.equal((await appel('/session', 'POST', { code: 'demo-admin' })).statut, 401)
   assert.equal((await appel('/commandes/x/demo', 'POST', { reussi: true })).statut, 404)
+})
+
+test('stock : impossible de le bloquer en découpant les lignes ou en multipliant les commandes impayées', async () => {
+  const { appel } = await banc(), mug = (n: number) => ({ genre: 'produit', produit: 'mug', quantite: n })
+  assert.equal((await appel('/commandes', 'POST', panier([mug(10), mug(1)]))).statut, 400)
+  const contact = { prenom: 'A', nom: 'B', courriel: 'meme@example.org' }
+  const r = await Promise.all([1, 2, 3, 4, 5].map(() => appel('/commandes', 'POST', panier([mug(1)], { contact }))))
+  assert.deepEqual(r.map(x => x.statut).sort(), [201, 201, 201, 429, 429])
+})
+
+test('remboursement signalé avant le paiement : aucun billet, stock rendu ; litige : billets suspendus puis rétablis', async () => {
+  const { db, appel } = await banc()
+  const a = suivi((await appel('/commandes', 'POST', panier([place()]))).d.url).id
+  await rembourser(db, 'pi_a', a)
+  assert.equal(await confirmer(db, a, 'pi_a', 2500), false)
+  assert.equal((await db.query('SELECT 1 FROM billets')).rows.length, 0)
+  const s = await stock(db, 'normal'); assert.deepEqual([s.reserve, s.vendu], [0, 0])
+  const b = suivi((await appel('/commandes', 'POST', panier([place()]))).d.url).id
+  await confirmer(db, b, 'pi_b', 2500)
+  const annule = async () => (await db.query('SELECT annule FROM billets')).rows[0].annule
+  await suspendre(db, 'pi_b', true); assert.equal(await annule(), true)
+  await suspendre(db, 'pi_b', false); assert.equal(await annule(), false)
 })

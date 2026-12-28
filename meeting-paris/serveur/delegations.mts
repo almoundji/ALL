@@ -1,5 +1,5 @@
 import type { Base } from './db.mts'
-import { courrielValide, texte } from './commandes.mts'
+import { courrielValide, jourReel, maintenant, texte } from './commandes.mts'
 import { Refus, code } from './securite.mts'
 
 export const STATUTS = ['nouvelle', 'en_cours', 'confirmee', 'refusee']
@@ -13,7 +13,7 @@ export async function creerDelegation(db: Base, d: any) {
     return v as number
   }
   const jour = (v: unknown, champ: string) => {
-    if (!/^\d{4}-\d\d-\d\d$/.test(String(v)) || Number.isNaN(Date.parse(String(v)))) throw new Refus(`Indiquez la date : ${champ}.`)
+    if (!jourReel(String(v)) || String(v) < maintenant().slice(0, 10)) throw new Refus(`Vérifiez la date : ${champ}.`)
     return String(v)
   }
   if (d.genre !== 'france' && d.genre !== 'pays') throw new Refus('Indiquez si vous êtes une section de France ou une délégation d’un autre pays.')
@@ -42,6 +42,7 @@ export async function enregistrerPointFocal(db: Base, d: any) {
   const v = [texte(d.nom, 'Nom', 120, 2), texte(d.telephone, 'Téléphone', 25, 6), courrielValide(d.courriel), texte(d.ville, 'Ville en France', 80, 2), String(d.perimetre || '').trim().slice(0, 200), d.autresPays === true]
   const id = d.id ? String(d.id) : `PF-${code(6)}`
   await db.tx(async q => {
+    await q.query(`SELECT pg_advisory_xact_lock(hashtext('points_focaux'))`)
     if (d.autresPays === true) await q.query('UPDATE points_focaux SET autres_pays = false WHERE autres_pays AND id <> $1', [id])
     const { rows } = d.id
       ? await q.query('UPDATE points_focaux SET nom = $2, telephone = $3, courriel = $4, ville = $5, perimetre = $6, autres_pays = $7 WHERE id = $1 RETURNING id', [id, ...v])

@@ -5,6 +5,8 @@ import { Refus, code } from './securite.mts'
 export const MAX_BILLETS = 6
 export const MAX_PRODUIT = 10
 export const MAX_RESERVATION = 4
+/** Limites qui empêchent de bloquer le stock sans payer. */
+const MAX_PRODUITS_COMMANDE = 30, MAX_EN_ATTENTE = 3
 /** Réservation du stock pendant le paiement. Stripe impose au moins 30 min de validité de session. */
 export const RESERVATION_MIN = 35
 
@@ -19,6 +21,13 @@ export const texte = (v: unknown, champ: string, max: number, min = 1) => {
   if (s.length < min || s.length > max) throw new Refus(`Vérifiez le champ « ${champ} ».`)
   return s
 }
+/** Heure de Paris, « AAAA-MM-JJTHH:MM » : se compare directement aux dates saisies dans l'administration. */
+export const maintenant = () => new Date().toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }).replace(' ', 'T').slice(0, 16)
+export const jourReel = (s: string) => /^\d{4}-\d\d-\d\d$/.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s)
+export const estPassee = (i: { jour?: string; debut?: string; fin?: string }) => `${i.jour}T${i.fin || i.debut || '23:59'}` < maintenant()
+/** Traite l'une après l'autre les demandes d'une même adresse, pour que les plafonds soient exacts. */
+const verrou = (q: Requeteur, cle: string) => q.query('SELECT pg_advisory_xact_lock(hashtext($1))', [cle])
+
 export function courrielValide(v: unknown) {
   const s = texte(v, 'Adresse e-mail', 254).toLowerCase()
   if (!/^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/.test(s)) throw new Refus('Vérifiez votre adresse e-mail.')
@@ -75,6 +84,9 @@ export async function creerCommande(db: Base, d: any) {
   return db.tx(async q => {
     const reg = await reglages(q)
     if (reg.phase !== 'ouverte') throw new Refus('Les ventes ne sont pas ouvertes.', 409)
+    await verrou(q, contact.courriel)
+    const { rows: [{ n: enCours }] } = await q.query(`SELECT count(*)::int AS n FROM commandes WHERE courriel = $1 AND statut = 'en_attente' AND expire_le > now()`, [contact.courriel])
+    if (enCours >= MAX_EN_ATTENTE) throw new Refus(`Plusieurs commandes attendent déjà leur paiement pour cette adresse. Terminez l’une d’elles ou réessayez dans ${RESERVATION_MIN} minutes.`, 429)
     const articles = new Map<string, ArticleBase>(
       (await q.query('SELECT * FROM articles WHERE actif')).rows.map(a => [a.id, a]))
     const trouver = (id: unknown, genre: string) => {
@@ -92,6 +104,7 @@ export async function creerCommande(db: Base, d: any) {
     }
 
     let billets = 0, produits = 0
+    const parProduit: Record<string, number> = {}
     const lignes: Ligne[] = d.lignes.map((l: any): Ligne => {
       if (l?.genre === 'place') {
         const n = quantite(l.quantite, MAX_BILLETS)
@@ -111,11 +124,13 @@ export async function creerCommande(db: Base, d: any) {
       if (l?.genre !== 'produit') throw new Refus('Votre panier contient un article inconnu.')
       const n = quantite(l.quantite, MAX_PRODUIT)
       produits += n
-      const p = trouver(l.produit, 'produit')
+      const p = trouver(l.produit, 'produit'), cle = `${p.id}:${l.taille || ''}`
+      parProduit[cle] = quantite((parProduit[cle] || 0) + n, MAX_PRODUIT)
       prendre(p, l.taille, n)
       return { genre: 'produit', nom: p.nom, detail: p.infos.tailles ? `Taille ${l.taille}` : '', quantite: n, prix: p.prix, taille: p.infos.tailles ? String(l.taille) : null }
     })
     if (billets > MAX_BILLETS) throw new Refus(`Vous pouvez réserver ${MAX_BILLETS} billets au maximum par commande.`)
+    if (produits > MAX_PRODUITS_COMMANDE) throw new Refus(`Vous pouvez commander ${MAX_PRODUITS_COMMANDE} articles de la boutique au maximum.`)
 
     const aLivrer = produits > 0 && d.livraison === 'domicile'
     const adresse = aLivrer ? {
@@ -148,7 +163,11 @@ export async function reserver(db: Base, d: any) {
   const id = `MP-${code(8)}`, jeton = code(26)
   await db.tx(async q => {
     const { rows: [r] } = await q.query(`SELECT * FROM articles WHERE id = $1 AND genre = 'rencontre' AND actif`, [String(d.rencontre)])
-    if (!r) throw new Refus('Ce rendez-vous n’est plus ouvert à la réservation.', 409)
+    if (!r || estPassee(r.infos)) throw new Refus('Ce rendez-vous n’est plus ouvert à la réservation.', 409)
+    await verrou(q, courriel)
+    const { rows: [{ n: deja }] } = await q.query(`SELECT count(*)::int AS n FROM billets b JOIN commandes c ON c.id = b.commande WHERE c.courriel = $1 AND b.place = $2 AND NOT b.annule`, [courriel, r.id])
+    const { rows: [{ n: attente }] } = await q.query(`SELECT coalesce(sum((skus->>$2)::int), 0)::int AS n FROM commandes WHERE courriel = $1 AND statut = 'en_attente' AND skus ? $2`, [courriel, r.id])
+    if (deja + attente + n > MAX_RESERVATION) throw new Refus(`${MAX_RESERVATION} places au maximum par adresse e-mail pour ce rendez-vous.`, 409)
     const skus = { [r.id]: n }
     if (!(await bouger(q, skus, 'reserve = reserve + $2', 'capacite - vendu - reserve >= $2')).ok) throw new Refus('Il ne reste plus assez de places pour ce rendez-vous.', 409)
     const ligne: Ligne = { genre: 'rencontre', nom: r.nom, detail: 'Entrée gratuite', quantite: n, prix: 0, place: r.id, pack: '', taille: null, porteurs }
@@ -164,6 +183,7 @@ export async function reserver(db: Base, d: any) {
 /** Annulation par le visiteur d'une réservation gratuite, tant que personne n'est entré. */
 export async function annulerReservation(db: Base, id: string) {
   return db.tx(async q => {
+    await q.query('SELECT 1 FROM billets WHERE commande = $1 FOR UPDATE', [id]) // attend la fin d'un scan en cours
     const { rows: [c] } = await q.query(`UPDATE commandes SET statut = 'remboursee' WHERE id = $1 AND total = 0 AND statut = 'payee'
       AND lignes->0->>'genre' = 'rencontre' AND NOT EXISTS (SELECT 1 FROM billets WHERE commande = $1 AND entre_le IS NOT NULL) RETURNING skus`, [id])
     if (!c) return false
@@ -195,13 +215,18 @@ export async function confirmer(db: Base, id: string, paiement: string | null, m
   })
 }
 
-/** Remboursement intégral : annule les billets et remet le stock en vente. */
-export async function rembourser(db: Base, paiement: string) {
+/** Remboursement intégral : annule les billets et remet le stock en vente, même si le paiement ne nous avait pas été signalé. */
+export async function rembourser(db: Base, paiement: string, commande: string | null = null) {
   await db.tx(async q => {
-    const { rows: [c] } = await q.query(
-      `UPDATE commandes SET statut = 'remboursee' WHERE paiement = $1 AND statut = 'payee' RETURNING id, skus`, [paiement])
+    const { rows: [c] } = await q.query(`SELECT id, skus, statut FROM commandes WHERE (paiement = $1 OR id = $2) AND statut <> 'remboursee' FOR UPDATE`, [paiement, commande])
     if (!c) return
-    await bouger(q, c.skus, 'vendu = vendu - $2')
+    await q.query(`UPDATE commandes SET statut = 'remboursee', paiement = $2, payee_le = coalesce(payee_le, now()) WHERE id = $1`, [c.id, paiement])
+    if (c.statut !== 'expiree') await bouger(q, c.skus, c.statut === 'payee' ? 'vendu = vendu - $2' : 'reserve = reserve - $2')
     await q.query('UPDATE billets SET annule = true WHERE commande = $1', [c.id])
   })
+}
+
+/** Litige bancaire : billets suspendus, puis rétablis s'il est gagné. Le stock ne bouge pas. */
+export async function suspendre(db: Base, paiement: string, suspendu: boolean) {
+  await db.query(`UPDATE billets SET annule = $2 WHERE commande IN (SELECT id FROM commandes WHERE paiement = $1 AND statut = 'payee')`, [paiement, suspendu])
 }

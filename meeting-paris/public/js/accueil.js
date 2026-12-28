@@ -1,7 +1,7 @@
-import { $, api, captcha, catalogue, esc, euros, message } from './commun.js'
+import { $, api, captcha, catalogue, esc, euros, message, panne } from './commun.js'
 import { dessin } from './dessins.js'
 import './teaser.js'
-{
+panne(async () => {
   const c = await catalogue()
   const de = g => c.articles.filter(a => a.genre === g)
   $('#places').innerHTML = de('place').map(p => `<a class="place" href="/billetterie#${esc(p.id)}"><div><h3>${esc(p.nom)}</h3><p>${esc(p.texte)}</p></div><b>${euros(p.prix)}</b></a>`).join('')
@@ -23,4 +23,4 @@ import './teaser.js'
       robot.refaire(); b.disabled = false
     })
   }
-}
+})

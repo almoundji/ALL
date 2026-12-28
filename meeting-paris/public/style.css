@@ -2,7 +2,7 @@
 @font-face{font-family:Manrope;src:url(/polices/manrope-latin-ext.woff2) format("woff2");font-weight:200 800;font-display:swap;unicode-range:U+0100-02BA,U+1E00-1EFF}
 :root{color-scheme:light;--vert:#006725;--nuit:#00401a;--rouge:#9f1a16;--encre:#16130f;--texte:#4c4d51;--gris:#f4f5f3;--trait:#d9dcd7;--rose:#fae9e8}
 *{box-sizing:border-box;min-width:0}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scroll-padding-top:130px}
 body{margin:0;background:#fff;color:var(--texte);font:400 16px/1.6 Manrope,system-ui,sans-serif;overflow-x:clip}
 img,video{max-width:100%}
 [hidden]{display:none!important}

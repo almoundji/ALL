@@ -13,7 +13,9 @@ async function charger() {
   }
   if (c.statut === 'expiree') { $('#etat').textContent = 'Cette commande n’a pas été payée à temps. Aucun billet n’a été émis.'; return }
   if (c.statut === 'remboursee') { $('#etat').textContent = c.total ? `La commande ${c.id} a été remboursée. Ses billets ne sont plus valables.` : `La réservation ${c.id} est annulée.` } else {
-    if (c.total && sessionStorage.getItem('vide') !== c.id) { ecrirePanier([]); sessionStorage.setItem('vide', c.id) }
+    // Le panier n'est vidé qu'à la première visite : rouvrir ce lien plus tard ne touche pas un nouvel achat.
+    const vues = (localStorage.getItem('vues') || '').split(' ')
+    if (c.total && !vues.includes(c.id)) { ecrirePanier([]); localStorage.setItem('vues', [...vues.slice(-20), c.id].join(' ')) }
     $('#titre').textContent = `Merci ${c.prenom} !`
     $('#etat').textContent = `${c.total ? 'Commande' : 'Réservation'} ${c.id} confirmée. ${c.courrielEnvoye ? `Un e-mail a été envoyé à ${c.courriel}.` : 'Conservez cette page : enregistrez-la ou imprimez vos billets.'}`
   }
