@@ -65,7 +65,9 @@ limitation. Ne pas l'activer sinon, car l'en-tête pourrait alors être falsifi�
 Prix, quantités et packs (`/admin`), dessins des goodies (`public/js/dessins.js`), teaser
 (`node scripts/teaser.cjs`, ou remplacer `public/video/teaser.mp4` et `fond.mp4`).
 
-### Voix du teaser
+### Son du teaser
 
-`node scripts/voix.cjs discours.mp4 1:23 1:34` monte sur le teaser l'extrait compris entre ces deux minutages. N'utiliser
+`node scripts/voix.cjs discours.mp4 1:23 1:34` monte sur le teaser l'extrait compris entre ces deux minutages. Pour une chanson, ajouter `musique`.
+Son actuel : « Ousmane Sonko », Abdou Guité Seck, de 0:22.4 à 0:34.4. **Autorisation écrite à obtenir avant toute
+diffusion publique.** Pour revenir à un teaser muet : `node scripts/teaser.cjs`. N'utiliser
 qu'un enregistrement authentique, dont les droits sont acquis ; ni voix imitée, ni phrases recomposées.
