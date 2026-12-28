@@ -7,6 +7,7 @@ import { manquants, type Config } from './config.mts'
 import { MAX_BILLETS, MAX_PRODUIT, MAX_RESERVATION, annulerReservation, confirmer, courrielValide, creerCommande, estPassee, jourReel, liberer, libererExpirees, reglages, reserver } from './commandes.mts'
 import { activerWebhook, etatStripe, ouvrirPaiement, rattraper, secretWebhook, traiterWebhook, verifierPaiement } from './paiement.mts'
 import { envoyerConfirmation } from './courriel.mts'
+import { suiviVentes } from './ventes.mts'
 import { STATUTS, creerDelegation, enregistrerPointFocal } from './delegations.mts'
 import { Refus, code, creerSession, egal, fermerSession, limiter, lireQr, lireSession, qrBillet, verifierCaptcha, type Role } from './securite.mts'
 
@@ -207,18 +208,22 @@ export function creerApp(db: Base, c: Config) {
 
   app.get('/admin/synthese', async ctx => {
     await libererExpirees(db)
-    const [reg, articles, stocks, ventes, jours, inscrits, aff] = await Promise.all([
+    const [reg, articles, stocks, ventes, inscrits, aff] = await Promise.all([
       reglages(db), db.query('SELECT id, genre, nom, prix, actif, infos FROM articles ORDER BY ordre'), db.query('SELECT * FROM stocks ORDER BY ordre'),
       db.query(`SELECT count(*) FILTER (WHERE total > 0)::int AS commandes, count(*) FILTER (WHERE total = 0)::int AS reservations, coalesce(sum(total),0)::int AS total, count(*) FILTER (WHERE surbooking)::int AS surbooking,
         count(*) FILTER (WHERE courriel_le IS NULL)::int AS sans_courriel,
         count(*) FILTER (WHERE total > 0 AND id IN (SELECT commande FROM billets WHERE annule))::int AS litiges FROM commandes WHERE statut = 'payee'`),
-      db.query(`SELECT to_char(payee_le AT TIME ZONE 'Europe/Paris', 'YYYY-MM-DD') AS jour, sum(total)::int AS total FROM commandes
-        WHERE statut = 'payee' GROUP BY 1 ORDER BY 1 DESC LIMIT 30`),
       db.query('SELECT count(*)::int AS n FROM inscrits'), affluence('meeting')])
     return ctx.json({
       demo: c.demo, manquants: await absents(), reglages: reg, articles: articles.rows, stocks: stocks.rows,
-      ventes: ventes.rows[0], jours: jours.rows.reverse(), inscrits: inscrits.rows[0].n, affluence: aff,
+      ventes: ventes.rows[0], inscrits: inscrits.rows[0].n, affluence: aff,
     })
+  })
+  app.get('/admin/ventes', async ctx => {
+    await libererExpirees(db)
+    const n = Number(ctx.req.query('jours') || 0)
+    if (![0, 7, 30].includes(n)) throw new Refus('Période inconnue.')
+    return ctx.json(await suiviVentes(db, n))
   })
   app.get('/admin/commandes', async ctx => {
     const q = `%${(ctx.req.query('q') || '').trim().replace(/[\\%_]/g, '\\$&')}%`

@@ -18,13 +18,14 @@ $('#connexion').addEventListener('submit', async e => {
 $('#sortie').addEventListener('click', async () => { await api('/session', 'DELETE'); ouvrir() })
 
 async function afficher() {
-  const d = await api('/admin/synthese'), r = d.reglages, v = d.ventes, max = Math.max(1, ...d.jours.map(j => j.total))
+  const d = await api('/admin/synthese'), r = d.reglages, v = d.ventes
   T.innerHTML = `
   ${d.manquants.length ? `<p class="note">Vente impossible, réglages Netlify manquants : ${d.manquants.join(', ')}.</p>` : ''}
   ${v.surbooking ? `<p class="note">${v.surbooking} commande(s) payée(s) après expiration dépassent le stock : à vérifier.</p>` : ''}
   ${v.litiges ? `<p class="note">${v.litiges} commande(s) en litige bancaire : billets suspendus, à traiter dans Stripe.</p>` : ''}
   ${v.sans_courriel ? `<p class="note">${v.sans_courriel} commande(s) payée(s) sans e-mail de confirmation envoyé.</p>` : ''}
   <div class="chiffres"><div><b>${euros(v.total)}</b>encaissés</div><div><b>${v.commandes}</b>commandes payées${v.reservations ? `, ${v.reservations} réservations gratuites` : ''}</div><div><b>${d.affluence.billets}</b>billets émis, ${d.affluence.entres} entrées</div><div><b>${d.inscrits}</b>inscrits à l’alerte</div></div>
+  <p><a class="bouton vert" href="/ventes">Suivi des ventes</a></p>
   <div class="panneau" id="stripe"><h2>Paiement Stripe</h2><p>Vérification…</p></div>
   <form class="panneau" id="reglages"><h2>Meeting</h2><div class="champs">
     <label>État des ventes<select name="phase">${Object.entries(PHASES).map(([k, t]) => `<option value="${k}"${k === r.phase ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
@@ -44,7 +45,6 @@ async function afficher() {
   <div class="panneau"><h2>Points focaux délégations</h2><p>Personnes basées en France qui suivent les délégations. Leurs coordonnées restent dans cette page.</p><div id="points"></div></div>
   <div class="panneau"><h2>Prix</h2><div class="defile"><table><thead><tr><th>Article</th><th>Prix (€)</th><th>En vente</th></tr></thead><tbody>${d.articles.filter(a => a.genre !== 'rencontre').map(a => `<tr data-article="${esc(a.id)}"><td>${esc(a.nom)}${a.genre === 'pack' ? ' (supplément)' : ''}</td><td><input type="number" min="0" step="0.01" value="${a.prix / 100}" aria-label="Prix de ${esc(a.nom)}"></td><td><input type="checkbox"${a.actif ? ' checked' : ''} aria-label="${esc(a.nom)} en vente"></td></tr>`).join('')}</tbody></table></div></div>
   <div class="panneau"><h2>Places et stocks</h2><div class="defile"><table><thead><tr><th>Article</th><th>Capacité</th><th>Vendus</th><th>En paiement</th><th></th></tr></thead><tbody>${d.stocks.filter(s => !s.sku.startsWith('rdv-')).map(s => `<tr data-sku="${esc(s.sku)}"><td>${esc(d.articles.find(a => a.id === s.article).nom)}${s.taille ? `, ${esc(s.taille)}` : ''}</td><td><input type="number" min="0" value="${s.capacite}" aria-label="Capacité"></td><td>${s.vendu}</td><td>${s.reserve}</td><td><div class="jauge"><i style="width:${Math.min(100, s.capacite ? s.vendu / s.capacite * 100 : 0)}%"></i></div></td></tr>`).join('')}</tbody></table></div></div>
-  ${d.jours.length ? `<div class="panneau"><h2>Encaissements par jour</h2><div class="jours">${d.jours.map(j => `<div><span>${j.jour.slice(8)}/${j.jour.slice(5, 7)}</span><i style="width:${j.total / max * 100}%"></i><b>${euros(j.total)}</b></div>`).join('')}</div></div>` : ''}
   <div class="panneau"><h2>Commandes</h2><form id="recherche"><label>Référence, nom ou e-mail<input type="search" name="q"></label></form><div class="defile" id="commandes"></div></div>
   <div class="panneau"><h2>Exports</h2><p>Ces fichiers contiennent des données sensibles : ne les partagez pas par messagerie.</p><p class="actions">${['commandes', 'billets', 'delegations', 'inscrits'].map(x => `<a class="bouton contour" href="/api/admin/export/${x}">${x[0].toUpperCase() + x.slice(1)} (CSV)</a>`).join('')}</p><form id="oubli"><label>Désinscrire une adresse de l’alerte<input type="email" name="courriel" required></label><p><button class="bouton contour">Désinscrire</button></p></form></div>`
   chercher('')

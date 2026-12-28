@@ -1,0 +1,30 @@
+<!--
+titre: Suivi des ventes
+script: ventes.js
+prive: oui
+classe: outil
+-->
+<div class="titre-page"><div class="large"><h1>Suivi des ventes</h1><p><a href="/admin">Retour à l’administration</a></p></div></div>
+<section class="bande gris"><div class="large">
+  <p id="refus" hidden>Cette page est réservée à l’administrateur. <a href="/admin">Se connecter</a></p>
+  <div id="ventes" hidden>
+    <div class="panneau"><h2>Places restantes</h2><div id="places"></div><p id="alertes"></p></div>
+    <div class="filtre"><fieldset><legend>Période</legend>
+      <label><input type="radio" name="jours" value="7"><span>7 jours</span></label>
+      <label><input type="radio" name="jours" value="30"><span>30 jours</span></label>
+      <label><input type="radio" name="jours" value="0" checked><span>Depuis l’ouverture</span></label>
+    </fieldset><p id="maj" role="status"></p></div>
+    <div id="periode">
+      <div class="chiffres" id="chiffres"></div>
+      <p id="rembourses"></p>
+      <div class="panneau"><h2>Ventes par jour</h2><div id="graphique"></div>
+        <details><summary>Voir les chiffres par jour</summary><div class="defile" id="t-jours"></div></details></div>
+      <div class="deux-tables">
+        <div class="panneau"><h2>Billets par tarif</h2><div id="t-tarifs"></div></div>
+        <div class="panneau"><h2>Billets par pack</h2><div id="t-packs"></div></div>
+      </div>
+      <div class="panneau"><h2>Boutique</h2><div id="t-boutique"></div></div>
+      <p class="precision">Montants des commandes payées, livraison comprise, avant les frais de Stripe. Les commandes remboursées en totalité sont retirées des ventes. Un remboursement partiel fait dans Stripe n’est pas déduit ici. Les jours sont comptés à l’heure de Paris.</p>
+    </div>
+  </div>
+</div></section>
