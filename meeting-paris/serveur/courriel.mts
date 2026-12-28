@@ -14,7 +14,7 @@ export async function envoyerConfirmation(c: Config, db: Base, id: string): Prom
     const { rows: billets } = await db.query('SELECT id, porteur FROM billets WHERE commande = $1 AND NOT annule ORDER BY id', [id])
     const lien = `${c.urlSite}/commande#${cmd.id}.${cmd.jeton}`
     const html = `<div style="font-family:Manrope,Arial,sans-serif;max-width:560px;margin:auto;color:#16130F">
-      <div style="background:#006725;color:#fff;padding:22px 24px;font-size:20px;font-weight:800">Meeting Pastef France</div>
+      <div style="background:#006725;color:#fff;padding:22px 24px;font-size:20px;font-weight:800">Tera Meeting Pastef France</div>
       <div style="padding:24px"><p>Bonjour ${e(cmd.prenom)},</p>
       <p>Votre commande <b>${e(cmd.id)}</b> est confirmée.${billets.length ? ' Présentez le QR code de chaque billet à l’entrée, sur votre téléphone ou imprimé.' : ''}</p>
       <ul>${cmd.lignes.map((l: any) => `<li>${l.quantite} × ${e(l.nom)}${l.detail ? ` (${e(l.detail)})` : ''} : ${euros(l.prix * l.quantite)}</li>`).join('')}</ul>
@@ -26,7 +26,7 @@ export async function envoyerConfirmation(c: Config, db: Base, id: string): Prom
     })))
     const r = await fetch('https://api.resend.com/emails', {
       method: 'POST', headers: { authorization: `Bearer ${c.resendCle}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ from: c.expediteur, to: [cmd.courriel], subject: `Votre commande ${cmd.id} - Meeting Pastef France`, html, attachments }),
+      body: JSON.stringify({ from: c.expediteur, to: [cmd.courriel], subject: `Votre commande ${cmd.id} - Tera Meeting Pastef France`, html, attachments }),
     })
     if (!r.ok) throw new Error(`Resend ${r.status}`)
     await db.query('UPDATE commandes SET courriel_le = now() WHERE id = $1', [id])

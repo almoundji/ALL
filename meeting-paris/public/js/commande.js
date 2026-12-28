@@ -27,8 +27,8 @@ async function charger() {
     $('#agenda').hidden = false
     $('#agenda').onclick = () => {
       const s = x => String(x).replace(/([\\,;])/g, '\\$1').replace(/\n/g, ' '), d = c.evenement.date.replace(/[-:]/g, '') + '00'
-      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Meeting Pastef France//FR', 'BEGIN:VEVENT', `UID:${c.id}@meeting-pastef-france`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;TZID=Europe/Paris:${d}`, 'DURATION:PT4H', 'SUMMARY:Meeting Pastef France', `LOCATION:${s([c.evenement.lieu, c.evenement.adresse].filter(Boolean).join(', '))}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
-      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: 'meeting-pastef-france.ics' })
+      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tera Meeting Pastef France//FR', 'BEGIN:VEVENT', `UID:${c.id}@meeting-pastef-france`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, `DTSTART;TZID=Europe/Paris:${d}`, 'DURATION:PT4H', 'SUMMARY:Tera Meeting Pastef France', `LOCATION:${s([c.evenement.lieu, c.evenement.adresse].filter(Boolean).join(', '))}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+      const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: 'tera-meeting-pastef-france.ics' })
       a.click()
     }
   }

@@ -93,7 +93,7 @@ export const secretWebhook = async (c: Config, db: Base) => c.stripeWebhook || (
 export async function activerWebhook(c: Config, db: Base) {
   const s = client(c), ancien = await webhookEnregistre(c, db)
   const w = await s.webhookEndpoints.create({
-    url: `${c.urlSite}/api/stripe`, enabled_events: [...EVENEMENTS], description: 'Meeting Pastef France',
+    url: `${c.urlSite}/api/stripe`, enabled_events: [...EVENEMENTS], description: 'Tera Meeting Pastef France',
   })
   const v: Webhook = { id: w.id, secret: w.secret!, cle: empreinte(c) }
   await db.query(`INSERT INTO reglages VALUES ('stripe_webhook', $1::jsonb) ON CONFLICT (cle) DO UPDATE SET valeur = excluded.valeur`, [JSON.stringify(v)])

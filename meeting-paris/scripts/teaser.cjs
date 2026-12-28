@@ -7,9 +7,9 @@ const html = `<style>@font-face{font-family:M;src:url(${url('polices/manrope-lat
 img.p{position:absolute;left:0;top:0;width:1280px;transform-origin:51% 21%}#v{position:absolute;inset:0;background:#00280f}
 .t{position:absolute;left:80px;bottom:80px;font-weight:800;font-size:92px;line-height:1;letter-spacing:-.035em;white-space:pre-line}
 #f{position:absolute;inset:0;background:#006725;clip-path:inset(0 100% 0 0)}#r{position:absolute;inset:0;left:auto;width:50%;background:#9f1a16;clip-path:inset(100% 0 0 0)}
-#fin{position:absolute;left:80px;top:235px}#fin h1{font-size:82px;line-height:1;letter-spacing:-.035em;font-weight:800;width:560px}#fin p{font-size:30px;font-weight:600;margin-top:26px}
+#fin{position:absolute;left:80px;top:205px}#fin h1{font-size:82px;line-height:1;letter-spacing:-.035em;font-weight:800;width:560px}#fin p{font-size:30px;font-weight:600;margin-top:26px}#fin p.n{margin:0 0 20px}
 #logo{position:absolute;right:90px;top:285px;width:400px}</style>
-<img class="p" src="${url('images/sonko-meeting.jpg', 'image/jpeg')}"><div id="v"></div><div class="t"></div><div id="f"></div><div id="r"></div><div id="fin"><h1>Ousmane Sonko à Paris</h1><p>Date et salle bientôt annoncées</p></div><img id="logo" src="${url('images/logo-blanc.png', 'image/png')}">
+<img class="p" src="${url('images/sonko-meeting.jpg', 'image/jpeg')}"><div id="v"></div><div class="t"></div><div id="f"></div><div id="r"></div><div id="fin"><p class="n">Tera Meeting Pastef France</p><h1>Ousmane Sonko à Paris</h1><p>Date et salle bientôt annoncées</p></div><img id="logo" src="${url('images/logo-blanc.png', 'image/png')}">
 <script>const q=s=>document.querySelector(s),b=(x,a,z)=>Math.min(1,Math.max(0,(x-a)/(z-a))),e=x=>1-(1-x)**3
 const L=[[.6,3.2,'La diaspora\\nse rassemble'],[3.6,6.2,'Une voix'],[6.5,8.4,'Un rendez-vous']]
 window.img=(t,fond)=>{const P=q('.p')

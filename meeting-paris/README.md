@@ -1,4 +1,4 @@
-# Meeting Pastef France
+# Tera Meeting Pastef France
 
 Billetterie et boutique du meeting d'Ousmane Sonko à Paris, d'après le cahier des charges. L'habillage
 reprend la charte de pastef.app : vert `#006725`, rouge `#9F1A16`, police Manrope.
