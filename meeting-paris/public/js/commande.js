@@ -36,7 +36,7 @@ async function charger() {
     $('#agenda').hidden = false
     $('#agenda').onclick = () => {
       const s = x => String(x).replace(/([\\,;])/g, '\\$1').replace(/\n/g, ' '), d = ev.date.replace(/[-:]/g, ''), heure = d.includes('T')
-      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tera Meeting Pastef France//FR', 'BEGIN:VEVENT', `UID:${c.id}@meeting-pastef-france`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, ...(heure ? [`DTSTART;TZID=Europe/Paris:${d}00`, 'DURATION:PT4H'] : [`DTSTART;VALUE=DATE:${d}`]), `SUMMARY:${s(ev.nom)}`, `LOCATION:${s([ev.lieu, ev.adresse].filter(Boolean).join(', '))}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
+      const ics = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tera Meeting Pastef France//FR', 'BEGIN:VEVENT', `UID:${c.id}@meeting-pastef-france`, `DTSTAMP:${new Date().toISOString().replace(/[-:]|\.\d+/g, '')}`, ...(heure ? [`DTSTART;TZID=Europe/Paris:${d}00`, ...(r?.fin ? [`DTEND;TZID=Europe/Paris:${`${r.jour}T${r.fin}`.replace(/[-:]/g, '')}00`] : [])] : [`DTSTART;VALUE=DATE:${d}`]), `SUMMARY:${s(ev.nom)}`, `LOCATION:${s([ev.lieu, ev.adresse].filter(Boolean).join(', '))}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n')
       const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([ics], { type: 'text/calendar' })), download: 'tera-meeting-pastef-france.ics' })
       a.click()
     }

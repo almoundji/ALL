@@ -34,6 +34,7 @@ async function afficher() {
     <label>Adresse<input name="adresse" maxlength="160" value="${esc(r.evenement.adresse)}"></label>
     <label>Accès (métro, tram)<input name="acces" maxlength="160" value="${esc(r.evenement.acces)}"></label>
     <label>Crédit des photos de la salle<input name="creditSalle" maxlength="160" value="${esc(r.evenement.creditSalle)}"></label>
+    <label class="tout">Lien du live (YouTube ou Facebook)<input name="live" type="url" maxlength="500" placeholder="https://" value="${esc(r.evenement.live)}"></label>
     <label class="tout">Déroulé public (accueil, ouverture, fin)<input name="deroule" maxlength="400" value="${esc(r.evenement.deroule)}"></label>
     <label>Frais de livraison (€)<input name="port" type="number" min="0" step="0.01" required value="${r.frais_port / 100}"></label></div>
     <p><button class="bouton vert">Enregistrer</button></p></form>
@@ -82,7 +83,7 @@ function montrerStripe(s) {
   $('#stripe').innerHTML = '<h2>Paiement Stripe</h2>' + (
     !s.cle ? '<p>Paiement simulé : aucune clé Stripe utilisable. Ajoutez STRIPE_SECRET_KEY dans Netlify, puis redéployez. En démonstration, seule une clé de test (sk_test_…) est acceptée.</p>'
     : !s.valide ? `<p class="message erreur">La clé Stripe ne fonctionne pas : ${esc(s.erreur)}</p>`
-    : `<p><b>${s.test ? 'Connecté en mode test : aucune somme réelle.' : 'Connecté en production : paiements réels.'}</b></p>` + (
+    : `<p><b>${s.test ? 'Connecté en mode test : aucune somme réelle.' : 'Connecté en production : paiements réels.'}</b>${s.compte ? `<br>Compte Stripe : ${esc(s.compte)}. Vérifiez que c’est bien celui qui doit encaisser.` : ''}</p>` + (
       !s.webhook ? '<p>Activez les notifications pour que les billets partent même si l’acheteur ferme la page après le paiement.</p>' + bouton('Activer les notifications')
       : s.joignable ? '<p>Notifications actives.</p>'
       : '<p class="message erreur">Notifications activées, mais Stripe ne peut pas joindre le site.</p><p>C’est normal tant que le site est protégé par mot de passe. Les paiements sont alors confirmés au retour de l’acheteur, ou par une vérification toutes les 15 minutes.</p>' + bouton('Réactiver les notifications')))
@@ -114,7 +115,7 @@ T.addEventListener('submit', async e => {
     return
   }
   try {
-    await api('/admin/reglages', 'PATCH', { phase: f.phase.value, date: f.date.value && f.heure.value ? `${f.date.value}T${f.heure.value}` : f.date.value, lieu: f.lieu.value, adresse: f.adresse.value, acces: f.acces.value, creditSalle: f.creditSalle.value, deroule: f.deroule.value, fraisPort: Math.round(f.port.value * 100) })
+    await api('/admin/reglages', 'PATCH', { phase: f.phase.value, date: f.date.value && f.heure.value ? `${f.date.value}T${f.heure.value}` : f.date.value, lieu: f.lieu.value, adresse: f.adresse.value, acces: f.acces.value, creditSalle: f.creditSalle.value, live: f.live.value, deroule: f.deroule.value, fraisPort: Math.round(f.port.value * 100) })
     dire('Enregistré. Visible sur le site en moins d’une minute.')
   } catch (err) { dire(err.message) }
 })

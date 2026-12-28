@@ -125,9 +125,11 @@ export async function activerWebhook(c: Config, db: Base) {
 
 export async function etatStripe(c: Config, db: Base) {
   if (!c.stripeCle) return { cle: false }
-  const etat = { cle: true, test: c.stripeTest, valide: true, erreur: '', webhook: !!await secretWebhook(c, db), joignable: false }
+  const etat = { cle: true, test: c.stripeTest, valide: true, erreur: '', compte: '', webhook: !!await secretWebhook(c, db), joignable: false }
   try { await client(c).checkout.sessions.list({ limit: 1 }) }
   catch (e) { etat.valide = false; etat.erreur = (e as Error).message }
+  // Nom du compte qui encaisse ; une clé restreinte peut ne pas avoir le droit de le lire.
+  if (etat.valide) etat.compte = await client(c).accounts.retrieveCurrent().then(a => a.business_profile?.name || a.settings?.dashboard?.display_name || a.email || '', () => '')
   // Sans signature, notre propre adresse doit répondre 400. Un 401 signale la protection par mot de passe de Netlify.
   if (etat.webhook) etat.joignable = await fetch(`${c.urlSite}/api/stripe`, { method: 'POST', body: '{}' }).then(r => r.status === 400, () => false)
   return etat

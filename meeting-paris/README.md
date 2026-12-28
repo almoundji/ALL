@@ -8,6 +8,7 @@ reprend la charte de pastef.app : vert `#006725`, rouge `#9F1A16`, police Manrop
 | `/` | Accueil : photo et vidéo d'arrière-plan, teaser, réservation ou liste d'alerte |
 | `/programme` | Rendez-vous publics, avec réservation gratuite ; brouillons gérés dans `/admin` |
 | `/delegation` | Demande de groupe (section de France ou autre pays) : chef de délégation, places, hébergement Paris ou banlieue ; suivi et points focaux dans `/admin` |
+| `/direct` | Live du meeting ; coller le lien YouTube ou Facebook dans `/admin` (réglages du meeting) |
 | `/billetterie` | Place (réduit, normal, VIP) associée à un pack de goodies |
 | `/boutique`, `/panier` | Catalogue, tailles, retrait ou livraison, paiement |
 | `/commande` | Billets avec QR code, impression, agenda |

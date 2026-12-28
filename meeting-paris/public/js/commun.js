@@ -25,8 +25,14 @@ export function dateLieu(e) {
   if (!e.date) return e.lieu ? `${e.lieu}, date bientôt annoncée` : 'Date et salle bientôt annoncées'
   const [jour, heure] = e.date.split('T')
   const d = new Date(jour + 'T00:00Z').toLocaleDateString('fr-FR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
-  return d[0].toUpperCase() + d.slice(1) + (heure ? ` à ${heure.replace(':', ' h ').replace(' h 00', ' h')}` : '')
+  return d[0].toUpperCase() + d.slice(1) + (heure ? ` à ${heure.replace(':', ' h ').replace(' h 00', ' h')} (heure de Paris)` : '')
     + (e.lieu ? `, ${e.lieu}${heure ? '' : ', heure bientôt annoncée'}` : heure ? ', salle bientôt annoncée' : ', heure et salle bientôt annoncées')
+}
+
+/** Instant réel d'une date saisie à l'heure de Paris (« AAAA-MM-JJTHH:MM »). */
+export function instantParis(s) {
+  const u = Date.parse(s + ':00Z')
+  return 2 * u - Date.parse(new Date(u).toLocaleString('sv-SE', { timeZone: 'Europe/Paris' }).replace(' ', 'T') + 'Z')
 }
 
 /** Jour, horaires et lieu d'un rendez-vous du programme. */

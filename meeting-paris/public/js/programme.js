@@ -9,7 +9,7 @@ if (c) {
   const date = (j, o) => j ? new Date(j + 'T00:00Z').toLocaleDateString('fr-FR', { timeZone: 'UTC', ...o }) : ''
   zone.innerHTML = liste.map((r, i) => `<article class="rdv${r.meeting ? ' principal' : ''}"><div class="jour">${r.jour ? `<span>${date(r.jour, { weekday: 'long' })}</span><b>${date(r.jour, { day: 'numeric' })}</b><span>${date(r.jour, { month: 'long' })}</span>` : '<span>Date à venir</span>'}</div>
     <div class="corps"><h2>${esc(r.nom)}</h2><p><b>${esc(r.quand)}</b></p><p>${esc(r.texte)}</p>${!r.meeting && r.reste && r.reste <= 20 ? `<p class="reste">Plus que ${r.reste} places</p>` : ''}
-    ${r.meeting ? c.phase === 'ouverte' ? '<a class="bouton verre" href="/billetterie">Réserver ma place</a>' : c.phase === 'annonce' ? '<a class="bouton verre" href="/#alerte">Être prévenu de l’ouverture</a>' : '<p>Les ventes sont terminées.</p>'
+    ${r.meeting ? '<p><a href="/direct">Suivre le live</a></p>' : ''}${r.meeting ? c.phase === 'ouverte' ? '<a class="bouton verre" href="/billetterie">Réserver ma place</a>' : c.phase === 'annonce' ? '<a class="bouton verre" href="/#alerte">Être prévenu de l’ouverture</a>' : '<p>Les ventes sont terminées.</p>'
       : r.reste ? `<button type="button" class="bouton vert" data-i="${i}">Réserver, entrée gratuite</button>` : '<p class="reste">Complet</p>'}</div></article>`).join('')
 
   let choisi, robot

@@ -43,6 +43,13 @@ test('administration : prix, stock, export protégé des formules', async () => 
   assert.equal((await appel('/session', 'POST', { code: 'demo-admin' }, { origin: 'https://ailleurs.example' })).statut, 403)
 })
 
+test('lien du live : https seulement, publié au catalogue', async () => {
+  const { appel } = await banc(), { cookie } = await appel('/session', 'POST', { code: 'demo-admin' })
+  const regler = async (live: string) => (await appel('/admin/reglages', 'PATCH', { phase: 'ouverte', date: '2099-03-01T15:00', live, fraisPort: 0 }, { cookie })).statut
+  assert.deepEqual([await regler('javascript:alert(1)'), await regler('live'), await regler('https://youtu.be/abcdefghijk')], [400, 400, 200])
+  assert.equal((await appel('/catalogue')).d.evenement.live, 'https://youtu.be/abcdefghijk')
+})
+
 test('connexion limitée par adresse', async () => {
   const { appel } = await banc()
   const ip = { 'x-nf-client-connection-ip': '1.2.3.4' }

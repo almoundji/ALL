@@ -280,9 +280,11 @@ export function creerApp(db: Base, c: Config) {
     const net = (v: unknown) => String(v || '').trim().slice(0, 160) || null
     const date = net(d.date)
     if (date && (!/^.{10}(T([01]\d|2[0-3]):[0-5]\d)?$/.test(date) || !jourReel(date.slice(0, 10)))) throw new Refus('Date invalide.')
+    const live = String(d.live || '').trim()
+    if (live && (live.length > 500 || URL.parse(live)?.protocol !== 'https:')) throw new Refus('Lien du live invalide : il doit commencer par https://')
     if (!Number.isInteger(d.fraisPort) || d.fraisPort < 0) throw new Refus('Frais de port invalides.')
     await db.tx(async q => {
-      for (const [k, v] of Object.entries({ phase: d.phase, evenement: { date, lieu: net(d.lieu), adresse: net(d.adresse), acces: net(d.acces), creditSalle: net(d.creditSalle), deroule: String(d.deroule || '').trim().slice(0, 400) || null }, frais_port: d.fraisPort }))
+      for (const [k, v] of Object.entries({ phase: d.phase, evenement: { date, lieu: net(d.lieu), adresse: net(d.adresse), acces: net(d.acces), creditSalle: net(d.creditSalle), live: live || null, deroule: String(d.deroule || '').trim().slice(0, 400) || null }, frais_port: d.fraisPort }))
         await q.query('UPDATE reglages SET valeur = $2::jsonb WHERE cle = $1', [k, JSON.stringify(v)])
     })
     return ctx.json({ ok: true })
