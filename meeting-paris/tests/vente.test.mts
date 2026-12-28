@@ -1,8 +1,9 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { banc, panier, place, stock, suivi } from './outils.mts'
+import { ENV, banc, panier, place, stock, suivi } from './outils.mts'
 import { confirmer, liberer } from '../serveur/commandes.mts'
 import { menage } from '../serveur/app.mts'
+import { lireConfig } from '../serveur/config.mts'
 
 test('commande avec pack : prix du serveur, stock, billets émis une seule fois', async () => {
   const { db, appel } = await banc()
@@ -71,7 +72,7 @@ test('expiration : stock rendu, paiement tardif honoré, surbooking signalé', a
   const { rows } = await db.query('SELECT id, statut, surbooking FROM commandes')
   assert.deepEqual(rows.find(r => r.id === a), { id: a, statut: 'payee', surbooking: true })
   await assert.rejects(confirmer(db, 'MP-INCONNUE', 'x', 1))
-  await menage(db)
+  await menage(db, lireConfig(ENV))
 })
 
 test('montant payé différent du total : rien n’est émis', async () => {

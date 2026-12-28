@@ -29,7 +29,7 @@ function quantite(v: unknown, max: number) {
 }
 
 export async function reglages(q: Requeteur): Promise<any> {
-  const { rows } = await q.query('SELECT cle, valeur FROM reglages')
+  const { rows } = await q.query(`SELECT cle, valeur FROM reglages WHERE cle <> 'stripe_webhook'` /* secret : jamais transmis au navigateur */)
   return Object.fromEntries(rows.map(r => [r.cle, r.valeur]))
 }
 

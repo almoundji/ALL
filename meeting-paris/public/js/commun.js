@@ -15,6 +15,7 @@ export async function api(chemin, methode = 'GET', corps, entetes = {}) {
 let promesse
 export const catalogue = () => promesse ??= api('/catalogue').then(c => {
   $('#bandeau-demo').hidden = !c.demo
+  if (c.stripeTest) $('#bandeau-demo').textContent = 'Démonstration : paiements de test, aucune somme débitée. Prix et quantités provisoires.'
   const quand = $('#quand')
   if (quand) quand.textContent = dateLieu(c.evenement)
   return c

@@ -6,6 +6,8 @@ export interface Config {
   adminMotDePasse: string
   controleCode: string
   stripeCle: string
+  /** Clé Stripe de test : aucune somme réelle n'est débitée. */
+  stripeTest: boolean
   stripeWebhook: string
   turnstileSite: string
   turnstileSecret: string
@@ -16,6 +18,7 @@ export interface Config {
 
 export function lireConfig(env: Record<string, string | undefined>): Config {
   const demo = env.MODE_DEMO === '1'
+  const cle = env.STRIPE_SECRET_KEY || '', test = /^(sk|rk)_test_/.test(cle)
   const v = (cle: string) => env[cle] || ''
   return {
     demo,
@@ -24,7 +27,9 @@ export function lireConfig(env: Record<string, string | undefined>): Config {
     billetSecret: v('BILLET_SECRET'),
     adminMotDePasse: v('ADMIN_MOT_DE_PASSE'),
     controleCode: v('CONTROLE_CODE'),
-    stripeCle: demo ? '' : v('STRIPE_SECRET_KEY'),
+    // En démonstration, une clé de production est ignorée : personne ne doit pouvoir y être débité.
+    stripeCle: demo && !test ? '' : cle,
+    stripeTest: test,
     stripeWebhook: v('STRIPE_WEBHOOK_SECRET'),
     turnstileSite: v('TURNSTILE_SITE_KEY'),
     turnstileSecret: v('TURNSTILE_SECRET_KEY'),
@@ -39,7 +44,7 @@ export function manquants(c: Config): string[] {
   const requis: [string, string][] = [
     ['SESSION_SECRET', c.sessionSecret], ['BILLET_SECRET', c.billetSecret],
     ...(c.demo ? [] : [
-    ['STRIPE_SECRET_KEY', c.stripeCle], ['STRIPE_WEBHOOK_SECRET', c.stripeWebhook],
+    ['STRIPE_SECRET_KEY', c.stripeCle], ['STRIPE_SECRET_KEY de production (la clé actuelle est une clé de test)', c.stripeCle && c.stripeTest ? '' : 'ok'],
     ['TURNSTILE_SITE_KEY', c.turnstileSite], ['TURNSTILE_SECRET_KEY', c.turnstileSecret],
     ['RESEND_API_KEY', c.resendCle], ['COURRIEL_EXPEDITEUR', c.expediteur],
     ] as [string, string][]),

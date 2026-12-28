@@ -5,7 +5,7 @@ import QRCode from 'qrcode'
 import type { Base } from './db.mts'
 import { manquants, type Config } from './config.mts'
 import { MAX_BILLETS, MAX_PRODUIT, confirmer, courrielValide, creerCommande, liberer, libererExpirees, reglages } from './commandes.mts'
-import { ouvrirPaiement, traiterWebhook, verifierPaiement } from './paiement.mts'
+import { activerWebhook, etatStripe, ouvrirPaiement, rattraper, secretWebhook, traiterWebhook, verifierPaiement } from './paiement.mts'
 import { envoyerConfirmation } from './courriel.mts'
 import { Refus, creerSession, egal, limiter, lireQr, lireSession, qrBillet, verifierCaptcha, type Role } from './securite.mts'
 
@@ -39,6 +39,13 @@ export function creerApp(db: Base, c: Config) {
     return r
   }
 
+  /** Ce qui empêche encore la vente réelle ; vide si tout est prêt. */
+  const absents = async () => {
+    const l = manquants(c)
+    if (!c.demo && c.stripeCle && !await secretWebhook(c, db)) l.push('notifications Stripe (bouton « Activer » ci-dessous)')
+    return l
+  }
+
   // ---------- Public ----------
   app.get('/catalogue', async ctx => {
     await libererExpirees(db)
@@ -54,7 +61,7 @@ export function creerApp(db: Base, c: Config) {
     ctx.header('cache-control', 'public, max-age=0, must-revalidate')
     ctx.header('netlify-cdn-cache-control', 'public, max-age=10, stale-while-revalidate=30')
     return ctx.json({
-      phase: reg.phase, evenement: reg.evenement, fraisPort: Number(reg.frais_port), demo: c.demo, turnstile: c.turnstileSite,
+      phase: reg.phase, evenement: reg.evenement, fraisPort: Number(reg.frais_port), demo: c.demo, stripeTest: c.demo && !!c.stripeCle, turnstile: c.turnstileSite,
       maxBillets: MAX_BILLETS, maxProduit: MAX_PRODUIT, articles: vue,
     })
   })
@@ -72,9 +79,9 @@ export function creerApp(db: Base, c: Config) {
   })
 
   app.post('/commandes', async ctx => {
-    const absents = manquants(c)
-    if (absents.length) {
-      console.error('vente bloquée, réglages manquants :', absents.join(', '))
+    const manque = await absents()
+    if (manque.length) {
+      console.error('vente bloquée, réglages manquants :', manque.join(', '))
       throw new Refus('Le paiement n’est pas encore disponible.', 503)
     }
     await limiter(db, c, ctx, 'commande', 15, 600)
@@ -92,7 +99,7 @@ export function creerApp(db: Base, c: Config) {
   }
   app.get('/commandes/:id', async ctx => {
     let cmd = await maCommande(ctx)
-    if (cmd.statut === 'en_attente' && cmd.session_stripe) {
+    if (['en_attente', 'expiree'].includes(cmd.statut) && cmd.session_stripe && c.stripeCle) {
       const neuf = await verifierPaiement(c, db, cmd.session_stripe).catch(e => { console.error('vérification Stripe', e.message); return null })
       if (neuf) await envoyerConfirmation(c, db, neuf)
       cmd = await maCommande(ctx)
@@ -110,7 +117,7 @@ export function creerApp(db: Base, c: Config) {
     })
   })
   app.post('/commandes/:id/demo', async ctx => {
-    if (!c.demo) throw new Refus('Introuvable.', 404)
+    if (!c.demo || c.stripeCle) throw new Refus('Introuvable.', 404)
     const cmd = await maCommande(ctx)
     if ((await json(ctx)).reussi === true) await confirmer(db, cmd.id, `demo_${cmd.id}`, cmd.total)
     else await liberer(db, cmd.id)
@@ -118,10 +125,11 @@ export function creerApp(db: Base, c: Config) {
   })
 
   app.post('/stripe', async ctx => {
-    if (!c.stripeCle || !c.stripeWebhook) throw new Refus('Introuvable.', 404)
+    const secret = c.stripeCle && await secretWebhook(c, db)
+    if (!secret) throw new Refus('Introuvable.', 404)
     const corps = await ctx.req.text()
     let payee: string | null
-    try { payee = await traiterWebhook(c, db, corps, ctx.req.header('stripe-signature') || '') }
+    try { payee = await traiterWebhook(c, db, secret, corps, ctx.req.header('stripe-signature') || '') }
     catch (e) {
       if ((e as any).type === 'StripeSignatureVerificationError') throw new Refus('Signature invalide.', 400)
       throw e // 500 : Stripe réessaiera
@@ -172,7 +180,7 @@ export function creerApp(db: Base, c: Config) {
         WHERE statut = 'payee' GROUP BY 1 ORDER BY 1 DESC LIMIT 30`),
       db.query('SELECT count(*)::int AS n FROM inscrits'), affluence()])
     return ctx.json({
-      demo: c.demo, manquants: manquants(c), reglages: reg, articles: articles.rows, stocks: stocks.rows,
+      demo: c.demo, manquants: await absents(), reglages: reg, articles: articles.rows, stocks: stocks.rows,
       ventes: ventes.rows[0], jours: jours.rows.reverse(), inscrits: inscrits.rows[0].n, affluence: aff,
     })
   })
@@ -190,6 +198,15 @@ export function creerApp(db: Base, c: Config) {
     const { traitee } = await json(ctx)
     await db.query('UPDATE commandes SET traitee_le = CASE WHEN $2::boolean THEN now() END WHERE id = $1', [ctx.req.param('id'), traitee === true])
     return ctx.json({ ok: true })
+  })
+  app.get('/admin/stripe', async ctx => ctx.json(await etatStripe(c, db)))
+  app.post('/admin/stripe', async ctx => {
+    if (!c.stripeCle) throw new Refus('Ajoutez d’abord STRIPE_SECRET_KEY dans Netlify, puis redéployez.')
+    try { await activerWebhook(c, db) } catch (e) {
+      console.error('webhook Stripe', e)
+      throw new Refus(`Stripe a refusé l’activation : ${(e as Error).message}`, 502)
+    }
+    return ctx.json(await etatStripe(c, db))
   })
   app.patch('/admin/reglages', async ctx => {
     const d = await json(ctx)
@@ -245,7 +262,9 @@ export function creerApp(db: Base, c: Config) {
 }
 
 /** Ménage périodique : stock bloqué, paniers abandonnés (données personnelles) et compteurs périmés. */
-export async function menage(db: Base) {
+export async function menage(db: Base, c: Config) {
+  // Avant de libérer le stock : retrouve les paiements dont la notification s'est perdue.
+  if (c.stripeCle) for (const id of await rattraper(c, db)) await envoyerConfirmation(c, db, id)
   await libererExpirees(db)
   await db.query(`DELETE FROM commandes WHERE statut = 'expiree' AND expire_le < now() - interval '7 days'`)
   await db.query('DELETE FROM limites WHERE fenetre < extract(epoch FROM now()) - 7200')

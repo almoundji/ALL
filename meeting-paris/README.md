@@ -25,12 +25,19 @@ Site séparé, « Base directory » : `meeting-paris`. La base PostgreSQL est cr
 Variables : voir `.env.example`. Tant qu'il en manque une, les commandes sont refusées et `/admin` indique laquelle.
 Au premier déploiement, le site est en phase « annonce » : la vente s'ouvre depuis `/admin`.
 
+### Stripe
+
+`STRIPE_SECRET_KEY` suffit. Avec `MODE_DEMO=1` et une clé `sk_test_…`, le panier ouvre la vraie page de paiement
+Stripe en mode test (carte `4242 4242 4242 4242`, date future, code au choix). Une clé de production est ignorée en
+démonstration, et une clé de test bloque la vente hors démonstration. Les moyens de paiement (Apple Pay, PayPal…) se
+choisissent dans Stripe. Si une notification se perd, le paiement est retrouvé au retour de l'acheteur ou par le
+ménage exécuté toutes les 15 minutes.
+
 ### Passer de la démonstration à la vente réelle
 
 1. Repartir d'une base vide, ou supprimer les commandes de démonstration.
-2. **Stripe** : créer un webhook vers `https://<domaine>/api/stripe` avec `checkout.session.completed`,
-   `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed`, `checkout.session.expired`
-   et `charge.refunded`. Tester d'abord avec les clés de test.
+2. **Stripe** : remplacer `STRIPE_SECRET_KEY` par la clé de production, redéployer, puis cliquer sur « Activer les
+   notifications » dans `/admin` une fois la protection par mot de passe levée.
 3. **Turnstile** (captcha) et **Resend** (e-mails, domaine d'envoi vérifié) : renseigner les clés.
 4. Régler `URL_SITE`, supprimer `MODE_DEMO`, faire tourner `SESSION_SECRET` et `BILLET_SECRET`.
 5. Compléter les mentions surlignées des pages légales, puis retirer leurs avertissements.
@@ -57,3 +64,8 @@ limitation. Ne pas l'activer sinon, car l'en-tête pourrait alors être falsifi�
 
 Prix, quantités et packs (`/admin`), dessins des goodies (`public/js/dessins.js`), teaser
 (`node scripts/teaser.cjs`, ou remplacer `public/video/teaser.mp4` et `fond.mp4`).
+
+### Voix du teaser
+
+`node scripts/voix.cjs discours.mp4 1:23 1:34` monte sur le teaser l'extrait compris entre ces deux minutages. N'utiliser
+qu'un enregistrement authentique, dont les droits sont acquis ; ni voix imitée, ni phrases recomposées.
