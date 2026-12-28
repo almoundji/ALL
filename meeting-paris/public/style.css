@@ -97,6 +97,11 @@ textarea{display:block;width:100%;margin-top:6px;padding:10px 12px;border:1px so
 .trois{grid-template-columns:repeat(3,minmax(0,1fr));margin:20px 0}.deux-choix{grid-template-columns:1fr 1fr;margin-bottom:20px}.trois .option,.deux-choix .option{grid-template-columns:24px 1fr}.intro{margin:0 0 32px;font-size:18px}
 .groupe{margin-top:28px;border-top:2px solid var(--vert);padding-top:18px}
 
+/* Salle */
+.nuit{background:var(--nuit);color:#fff}.nuit h2{color:#fff}
+.salle{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:48px;align-items:center}.salle p{margin:14px 0 0}.salle .nom{font-size:24px;font-weight:800}.salle .bouton{margin-top:10px}
+.photos{display:grid;grid-template-columns:3fr 2fr;gap:16px}.photos img{width:100%;height:340px;object-fit:cover;display:block}.photos small{grid-column:1/-1}
+
 /* Programme */
 .programme{display:grid;gap:20px;max-width:980px}
 .rdv{display:grid;grid-template-columns:170px minmax(0,1fr);background:#fff;border:1px solid var(--trait)}
@@ -152,6 +157,7 @@ footer .large{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:28px}footer
 @media(max-width:960px){.grille{grid-template-columns:repeat(2,minmax(0,1fr))}.places{grid-template-columns:1fr}.place{min-height:0}.deux{grid-template-columns:minmax(0,1fr)}.talon{position:static}.chiffres{grid-template-columns:1fr 1fr}footer .large{grid-template-columns:1fr 1fr}}
 @media(max-width:640px){
 .tete{flex-wrap:wrap;padding-block:10px 0}.tete nav{width:100%;justify-content:space-between}.tete nav a{font-size:15px}.tete nav a:first-child{display:none}
+.salle{grid-template-columns:1fr;gap:28px}.photos img{height:190px}
 .rdv{grid-template-columns:1fr}.jour{grid-auto-flow:column;justify-content:start;align-items:baseline;gap:8px;padding:14px 20px;border:0}.jour b{font-size:30px}.corps{padding:20px}
 .hero{min-height:calc(100svh - 230px);align-items:end}.hero>img,.hero>video{object-position:52% 0}
 .hero::after{background:linear-gradient(0deg,rgb(0 40 16/.97),rgb(0 40 16/.82) 42%,transparent 72%)}.hero .large{padding-block:260px 28px}.quand{margin:14px 0 20px}.surtitre{margin-bottom:12px}

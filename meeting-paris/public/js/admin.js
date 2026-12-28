@@ -32,6 +32,8 @@ async function afficher() {
     <label>Heure à Paris (facultative)<input type="time" name="heure" value="${esc(r.evenement.date?.split('T')[1])}"></label>
     <label>Salle<input name="lieu" maxlength="160" value="${esc(r.evenement.lieu)}"></label>
     <label>Adresse<input name="adresse" maxlength="160" value="${esc(r.evenement.adresse)}"></label>
+    <label>Accès (métro, tram)<input name="acces" maxlength="160" value="${esc(r.evenement.acces)}"></label>
+    <label>Crédit des photos de la salle<input name="creditSalle" maxlength="160" value="${esc(r.evenement.creditSalle)}"></label>
     <label class="tout">Déroulé public (accueil, ouverture, fin)<input name="deroule" maxlength="400" value="${esc(r.evenement.deroule)}"></label>
     <label>Frais de livraison (€)<input name="port" type="number" min="0" step="0.01" required value="${r.frais_port / 100}"></label></div>
     <p><button class="bouton vert">Enregistrer</button></p></form>
@@ -112,7 +114,7 @@ T.addEventListener('submit', async e => {
     return
   }
   try {
-    await api('/admin/reglages', 'PATCH', { phase: f.phase.value, date: f.date.value && f.heure.value ? `${f.date.value}T${f.heure.value}` : f.date.value, lieu: f.lieu.value, adresse: f.adresse.value, deroule: f.deroule.value, fraisPort: Math.round(f.port.value * 100) })
+    await api('/admin/reglages', 'PATCH', { phase: f.phase.value, date: f.date.value && f.heure.value ? `${f.date.value}T${f.heure.value}` : f.date.value, lieu: f.lieu.value, adresse: f.adresse.value, acces: f.acces.value, creditSalle: f.creditSalle.value, deroule: f.deroule.value, fraisPort: Math.round(f.port.value * 100) })
     dire('Enregistré. Visible sur le site en moins d’une minute.')
   } catch (err) { dire(err.message) }
 })

@@ -80,6 +80,7 @@ Prix, quantités et packs (`/admin`), dessins des goodies (`public/js/dessins.js
 ### Son du teaser
 
 `node scripts/voix.cjs discours.mp4 1:23 1:34` monte sur le teaser l'extrait compris entre ces deux minutages. Pour une chanson, ajouter `musique`.
+Les photos de la salle (`/images/salle-1.jpg` et `salle-2.jpg`) suivent la même règle : accord de l'exploitant requis.
 Le teaser diffusé (son et date) n'est pas dans ce dépôt public : il est seulement sur le site déployé, et doit être
 récupéré à `/video/teaser.mp4` avant tout nouveau déploiement.
 Son actuel : « Ousmane Sonko », Abdou Guité Seck, de 0:22.4 à 0:34.4. **Autorisation écrite à obtenir avant toute

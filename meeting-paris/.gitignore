@@ -5,3 +5,5 @@ node_modules/
 public/*.html
 public/js/jsQR.js
 public/polices/
+
+public/images/salle-*.jpg

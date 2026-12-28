@@ -6,6 +6,16 @@ panne(async () => {
   const de = g => c.articles.filter(a => a.genre === g)
   $('#places').innerHTML = de('place').map(p => `<a class="place" href="/billetterie#${esc(p.id)}"><div><h3>${esc(p.nom)}</h3><p>${esc(p.texte)}</p></div><b>${euros(p.prix)}</b></a>`).join('')
   $('#vedettes').innerHTML = de('produit').slice(0, 4).map(p => `<div class="article">${dessin(p.dessin, esc(p.nom))}<div class="bas"><h3>${esc(p.nom)}</h3><span class="prix">${euros(p.prix)}</span></div></div>`).join('')
+  const e = c.evenement, z = $('#salle')
+  if (e.lieu) {
+    z.hidden = false
+    for (const [k, v] of Object.entries({ nom: e.lieu, adresse: e.adresse, acces: e.acces })) { const p = z.querySelector(`.${k}`); p.textContent = v || ''; p.hidden = !v }
+    z.querySelector('a').href = `https://www.openstreetmap.org/search?query=${encodeURIComponent(e.adresse || e.lieu)}`
+    // Photos facultatives : une image absente est simplement retirée.
+    const photos = z.querySelector('.photos')
+    photos.innerHTML = [1, 2].map(n => `<img src="/images/salle-${n}.jpg" alt="${n === 1 ? 'Scène et public dans la salle' : 'Intérieur du hall'}" loading="lazy">`).join('') + (e.creditSalle ? `<small>${esc(e.creditSalle)}</small>` : '')
+    for (const i of photos.querySelectorAll('img')) i.addEventListener('error', () => { i.remove(); if (!photos.querySelector('img')) photos.remove() })
+  }
   if (c.phase !== 'ouverte') {
     const r = $('#reserver')
     if (c.phase === 'annonce') { r.textContent = 'Être prévenu de l’ouverture'; r.href = '#alerte'; $('#alerte').hidden = false } else r.hidden = true

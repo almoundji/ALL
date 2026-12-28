@@ -282,7 +282,7 @@ export function creerApp(db: Base, c: Config) {
     if (date && (!/^.{10}(T([01]\d|2[0-3]):[0-5]\d)?$/.test(date) || !jourReel(date.slice(0, 10)))) throw new Refus('Date invalide.')
     if (!Number.isInteger(d.fraisPort) || d.fraisPort < 0) throw new Refus('Frais de port invalides.')
     await db.tx(async q => {
-      for (const [k, v] of Object.entries({ phase: d.phase, evenement: { date, lieu: net(d.lieu), adresse: net(d.adresse), deroule: String(d.deroule || '').trim().slice(0, 400) || null }, frais_port: d.fraisPort }))
+      for (const [k, v] of Object.entries({ phase: d.phase, evenement: { date, lieu: net(d.lieu), adresse: net(d.adresse), acces: net(d.acces), creditSalle: net(d.creditSalle), deroule: String(d.deroule || '').trim().slice(0, 400) || null }, frais_port: d.fraisPort }))
         await q.query('UPDATE reglages SET valeur = $2::jsonb WHERE cle = $1', [k, JSON.stringify(v)])
     })
     return ctx.json({ ok: true })
