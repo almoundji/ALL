@@ -1,8 +1,10 @@
 import { $, api, captcha, catalogue, esc, euros, message, panne } from './commun.js'
 import { dessin } from './dessins.js'
+import { rebours } from './rebours.js'
 import './teaser.js'
 panne(async () => {
   const c = await catalogue()
+  rebours($('#rebours'), c.evenement.date)
   const de = g => c.articles.filter(a => a.genre === g)
   $('#places').innerHTML = de('place').map(p => `<a class="place" href="/billetterie#${esc(p.id)}"><div><h3>${esc(p.nom)}</h3><p>${esc(p.texte)}</p></div><b>${euros(p.prix)}</b></a>`).join('')
   $('#vedettes').innerHTML = de('produit').slice(0, 4).map(p => `<div class="article">${dessin(p.dessin, esc(p.nom))}<div class="bas"><h3>${esc(p.nom)}</h3><span class="prix">${euros(p.prix)}</span></div></div>`).join('')
