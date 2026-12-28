@@ -22,9 +22,17 @@ export const catalogue = () => promesse ??= api('/catalogue').then(c => {
 })
 /** L'heure saisie dans l'administration est celle de Paris : affichée telle quelle, quel que soit le fuseau du visiteur. */
 export function dateLieu(e) {
-  const d = e.date && new Date(e.date + ':00Z').toLocaleString('fr-FR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' })
-  if (d) return d[0].toUpperCase() + d.slice(1) + (e.lieu ? `, ${e.lieu}` : ', salle bientôt annoncée')
-  return e.lieu ? `${e.lieu}, date bientôt annoncée` : 'Date et salle bientôt annoncées'
+  if (!e.date) return e.lieu ? `${e.lieu}, date bientôt annoncée` : 'Date et salle bientôt annoncées'
+  const [jour, heure] = e.date.split('T')
+  const d = new Date(jour + 'T00:00Z').toLocaleDateString('fr-FR', { timeZone: 'UTC', weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+  return d[0].toUpperCase() + d.slice(1) + (heure ? ` à ${heure.replace(':', ' h ').replace(' h 00', ' h')}` : '')
+    + (e.lieu ? `, ${e.lieu}${heure ? '' : ', heure bientôt annoncée'}` : heure ? ', salle bientôt annoncée' : ', heure et salle bientôt annoncées')
+}
+
+/** Jour, horaires et lieu d'un rendez-vous du programme. */
+export const quandRencontre = r => {
+  const h = x => x.replace(':', ' h ').replace(' h 00', ' h')
+  return dateLieu({ date: r.jour, lieu: 'x' }).split(',')[0] + (r.debut ? `, ${r.fin ? `de ${h(r.debut)} à ${h(r.fin)}` : `à ${h(r.debut)}`}` : ', horaire à confirmer') + `, ${r.lieu || 'lieu communiqué prochainement'}`
 }
 
 // --- Panier (dans le navigateur ; les prix sont recalculés par le serveur) ---

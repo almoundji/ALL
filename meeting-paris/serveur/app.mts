@@ -4,10 +4,11 @@ import { deleteCookie, getCookie, setCookie } from 'hono/cookie'
 import QRCode from 'qrcode'
 import type { Base } from './db.mts'
 import { manquants, type Config } from './config.mts'
-import { MAX_BILLETS, MAX_PRODUIT, confirmer, courrielValide, creerCommande, liberer, libererExpirees, reglages } from './commandes.mts'
+import { MAX_BILLETS, MAX_PRODUIT, MAX_RESERVATION, annulerReservation, confirmer, courrielValide, creerCommande, liberer, libererExpirees, reglages, reserver } from './commandes.mts'
 import { activerWebhook, etatStripe, ouvrirPaiement, rattraper, secretWebhook, traiterWebhook, verifierPaiement } from './paiement.mts'
 import { envoyerConfirmation } from './courriel.mts'
-import { Refus, creerSession, egal, limiter, lireQr, lireSession, qrBillet, verifierCaptcha, type Role } from './securite.mts'
+import { STATUTS, creerDelegation, enregistrerPointFocal } from './delegations.mts'
+import { Refus, code, creerSession, egal, limiter, lireQr, lireSession, qrBillet, verifierCaptcha, type Role } from './securite.mts'
 
 export function creerApp(db: Base, c: Config) {
   const app = new Hono().basePath('/api')
@@ -62,7 +63,7 @@ export function creerApp(db: Base, c: Config) {
     ctx.header('netlify-cdn-cache-control', 'public, max-age=10, stale-while-revalidate=30')
     return ctx.json({
       phase: reg.phase, evenement: reg.evenement, fraisPort: Number(reg.frais_port), demo: c.demo, stripeTest: c.demo && !!c.stripeCle, turnstile: c.turnstileSite,
-      maxBillets: MAX_BILLETS, maxProduit: MAX_PRODUIT, articles: vue,
+      maxBillets: MAX_BILLETS, maxProduit: MAX_PRODUIT, maxReservation: MAX_RESERVATION, articles: vue,
     })
   })
 
@@ -91,6 +92,27 @@ export function creerApp(db: Base, c: Config) {
     return ctx.json({ url: await ouvrirPaiement(c, db, cmd) }, 201)
   })
 
+  app.post('/delegations', async ctx => {
+    await limiter(db, c, ctx, 'delegation', 5, 3600)
+    const d = await json(ctx)
+    await verifierCaptcha(c, ctx, d.captcha)
+    return ctx.json({ id: await creerDelegation(db, d) }, 201)
+  })
+
+  app.post('/reservations', async ctx => {
+    const manque = (await absents()).filter(m => !/stripe/i.test(m)) // gratuit : Stripe n'est pas nécessaire
+    if (manque.length) {
+      console.error('réservation bloquée, réglages manquants :', manque.join(', '))
+      throw new Refus('Les réservations ne sont pas encore disponibles.', 503)
+    }
+    await limiter(db, c, ctx, 'reservation', 10, 3600)
+    const d = await json(ctx)
+    await verifierCaptcha(c, ctx, d.captcha)
+    const { id, jeton } = await reserver(db, d)
+    await envoyerConfirmation(c, db, id)
+    return ctx.json({ url: `/commande#${id}.${jeton}` }, 201)
+  })
+
   const maCommande = async (ctx: Context) => {
     const { rows: [cmd] } = await db.query('SELECT * FROM commandes WHERE id = $1', [ctx.req.param('id')])
     const jeton = (ctx.req.header('authorization') || '').replace(/^Bearer /, '')
@@ -105,8 +127,9 @@ export function creerApp(db: Base, c: Config) {
       cmd = await maCommande(ctx)
     }
     const [{ rows: billets }, reg] = await Promise.all([
-      db.query(`SELECT b.id, b.porteur, b.taille, b.annule, b.entre_le, p.nom AS place, k.nom AS pack, k.infos->'contenu' AS contenu
-        FROM billets b JOIN articles p ON p.id = b.place JOIN articles k ON k.id = b.pack WHERE commande = $1 ORDER BY b.id`, [cmd.id]), reglages(db)])
+      db.query(`SELECT b.id, b.porteur, b.taille, b.annule, b.entre_le, p.nom AS place, k.nom AS pack, coalesce(k.infos->'contenu', '[]') AS contenu,
+        CASE WHEN p.genre = 'rencontre' THEN p.infos || jsonb_build_object('id', p.id) END AS rencontre
+        FROM billets b JOIN articles p ON p.id = b.place LEFT JOIN articles k ON k.id = b.pack WHERE commande = $1 ORDER BY b.id`, [cmd.id]), reglages(db)])
     return ctx.json({
       id: cmd.id, statut: cmd.statut, prenom: cmd.prenom, courriel: cmd.courriel, courrielEnvoye: !!cmd.courriel_le,
       lignes: cmd.lignes.map((l: any) => ({ nom: l.nom, detail: l.detail, quantite: l.quantite, prix: l.prix, genre: l.genre })),
@@ -115,6 +138,10 @@ export function creerApp(db: Base, c: Config) {
         ...b, qr: b.annule ? null : await QRCode.toString(qrBillet(c, b.id), { type: 'svg', margin: 2, errorCorrectionLevel: 'M' }),
       }))),
     })
+  })
+  app.post('/commandes/:id/annuler', async ctx => {
+    if (!await annulerReservation(db, (await maCommande(ctx)).id)) throw new Refus('Cette réservation ne peut plus être annulée.', 409)
+    return ctx.json({ ok: true })
   })
   app.post('/commandes/:id/demo', async ctx => {
     if (!c.demo || c.stripeCle) throw new Refus('Introuvable.', 404)
@@ -153,18 +180,25 @@ export function creerApp(db: Base, c: Config) {
   app.delete('/session', ctx => { deleteCookie(ctx, 'mp_session', { path: '/' }); return ctx.json({ ok: true }) })
 
   // ---------- Contrôle à l'entrée ----------
-  const affluence = async () => (await db.query(
-    `SELECT count(*)::int AS billets, count(entre_le)::int AS entres FROM billets WHERE NOT annule`)).rows[0]
-  app.get('/controle', async ctx => { exiger(ctx, 'admin', 'controle'); return ctx.json(await affluence()) })
+  // « meeting » regroupe toutes les catégories de places ; sinon, identifiant du rendez-vous contrôlé.
+  const POUR = `CASE WHEN p.genre = 'rencontre' THEN p.id ELSE 'meeting' END`
+  const affluence = async (pour: string) => (await db.query(
+    `SELECT count(*)::int AS billets, count(entre_le)::int AS entres FROM billets b JOIN articles p ON p.id = b.place WHERE NOT annule AND ${POUR} = $1`, [pour])).rows[0]
+  app.get('/controle', async ctx => {
+    exiger(ctx, 'admin', 'controle')
+    const { rows } = await db.query(`SELECT id, nom, infos->>'jour' AS jour FROM articles WHERE genre = 'rencontre' AND (actif OR id IN (SELECT place FROM billets)) ORDER BY infos->>'jour', ordre`)
+    return ctx.json({ entrees: [{ id: 'meeting', nom: 'Tera Meeting' }, ...rows], ...await affluence(ctx.req.query('pour') || 'meeting') })
+  })
   app.post('/controle', async ctx => {
     exiger(ctx, 'admin', 'controle')
-    const id = lireQr(c, String((await json(ctx)).qr || ''))
-    if (!id) return ctx.json({ resultat: 'faux', ...await affluence() })
+    const d = await json(ctx), pour = String(d.pour || 'meeting'), id = lireQr(c, String(d.qr || ''))
+    if (!id) return ctx.json({ resultat: 'faux', ...await affluence(pour) })
     // Une seule requête : deux agents qui scannent le même billet ne peuvent pas le valider deux fois.
-    const { rows: [entre] } = await db.query('UPDATE billets SET entre_le = now() WHERE id = $1 AND entre_le IS NULL AND NOT annule RETURNING id', [id])
-    const { rows: [b] } = await db.query(`SELECT b.porteur, b.taille, b.annule, b.entre_le, p.nom AS place, k.nom AS pack, k.infos->'contenu' AS contenu
-      FROM billets b JOIN articles p ON p.id = b.place JOIN articles k ON k.id = b.pack WHERE b.id = $1`, [id])
-    return ctx.json({ resultat: entre ? 'valide' : !b ? 'faux' : b.annule ? 'annule' : 'deja', billet: b, ...await affluence() })
+    const { rows: [entre] } = await db.query(`UPDATE billets b SET entre_le = now() FROM articles p
+      WHERE b.id = $1 AND p.id = b.place AND ${POUR} = $2 AND b.entre_le IS NULL AND NOT b.annule RETURNING b.id`, [id, pour])
+    const { rows: [b] } = await db.query(`SELECT b.porteur, b.taille, b.annule, b.entre_le, p.nom AS place, k.nom AS pack, ${POUR} AS pour
+      FROM billets b JOIN articles p ON p.id = b.place LEFT JOIN articles k ON k.id = b.pack WHERE b.id = $1`, [id])
+    return ctx.json({ resultat: entre ? 'valide' : !b ? 'faux' : b.annule ? 'annule' : b.pour !== pour ? 'autre' : 'deja', billet: b, ...await affluence(pour) })
   })
 
   // ---------- Administration ----------
@@ -173,12 +207,12 @@ export function creerApp(db: Base, c: Config) {
   app.get('/admin/synthese', async ctx => {
     await libererExpirees(db)
     const [reg, articles, stocks, ventes, jours, inscrits, aff] = await Promise.all([
-      reglages(db), db.query('SELECT id, genre, nom, prix, actif FROM articles ORDER BY ordre'), db.query('SELECT * FROM stocks ORDER BY ordre'),
-      db.query(`SELECT count(*)::int AS commandes, coalesce(sum(total),0)::int AS total, count(*) FILTER (WHERE surbooking)::int AS surbooking,
+      reglages(db), db.query('SELECT id, genre, nom, prix, actif, infos FROM articles ORDER BY ordre'), db.query('SELECT * FROM stocks ORDER BY ordre'),
+      db.query(`SELECT count(*) FILTER (WHERE total > 0)::int AS commandes, count(*) FILTER (WHERE total = 0)::int AS reservations, coalesce(sum(total),0)::int AS total, count(*) FILTER (WHERE surbooking)::int AS surbooking,
         count(*) FILTER (WHERE courriel_le IS NULL)::int AS sans_courriel FROM commandes WHERE statut = 'payee'`),
       db.query(`SELECT to_char(payee_le AT TIME ZONE 'Europe/Paris', 'YYYY-MM-DD') AS jour, sum(total)::int AS total FROM commandes
         WHERE statut = 'payee' GROUP BY 1 ORDER BY 1 DESC LIMIT 30`),
-      db.query('SELECT count(*)::int AS n FROM inscrits'), affluence()])
+      db.query('SELECT count(*)::int AS n FROM inscrits'), affluence('meeting')])
     return ctx.json({
       demo: c.demo, manquants: await absents(), reglages: reg, articles: articles.rows, stocks: stocks.rows,
       ventes: ventes.rows[0], jours: jours.rows.reverse(), inscrits: inscrits.rows[0].n, affluence: aff,
@@ -199,6 +233,24 @@ export function creerApp(db: Base, c: Config) {
     await db.query('UPDATE commandes SET traitee_le = CASE WHEN $2::boolean THEN now() END WHERE id = $1', [ctx.req.param('id'), traitee === true])
     return ctx.json({ ok: true })
   })
+  app.get('/admin/delegations', async ctx => {
+    const [delegations, points] = await Promise.all([
+      db.query(`SELECT *, arrivee::text, depart::text FROM delegations ORDER BY genre, statut = 'nouvelle' DESC, cree_le DESC LIMIT 500`),
+      db.query('SELECT * FROM points_focaux ORDER BY nom')])
+    return ctx.json({ delegations: delegations.rows, points: points.rows })
+  })
+  app.patch('/admin/delegations/:id', async ctx => {
+    const { statut, point } = await json(ctx)
+    if (!STATUTS.includes(statut)) throw new Refus('Statut inconnu.')
+    if (point && !(await db.query('SELECT 1 FROM points_focaux WHERE id = $1', [String(point)])).rows[0]) throw new Refus('Point focal introuvable.', 404)
+    await db.query('UPDATE delegations SET statut = $2, point_focal = $3 WHERE id = $1', [ctx.req.param('id'), statut, point ? String(point) : null])
+    return ctx.json({ ok: true })
+  })
+  app.post('/admin/points-focaux', async ctx => { await enregistrerPointFocal(db, await json(ctx)); return ctx.json({ ok: true }) })
+  app.delete('/admin/points-focaux/:id', async ctx => {
+    await db.query('DELETE FROM points_focaux WHERE id = $1', [ctx.req.param('id')]) // ses délégations restent, sans point focal
+    return ctx.json({ ok: true })
+  })
   app.get('/admin/stripe', async ctx => ctx.json(await etatStripe(c, db)))
   app.post('/admin/stripe', async ctx => {
     if (!c.stripeCle) throw new Refus('Ajoutez d’abord STRIPE_SECRET_KEY dans Netlify, puis redéployez.')
@@ -213,18 +265,40 @@ export function creerApp(db: Base, c: Config) {
     if (!['annonce', 'ouverte', 'fermee'].includes(d.phase)) throw new Refus('Phase inconnue.')
     const net = (v: unknown) => String(v || '').trim().slice(0, 160) || null
     const date = net(d.date)
-    if (date && !/^\d{4}-\d\d-\d\dT\d\d:\d\d$/.test(date)) throw new Refus('Date invalide.')
+    if (date && (!/^\d{4}-\d\d-\d\d(T\d\d:\d\d)?$/.test(date) || Number.isNaN(Date.parse(date)))) throw new Refus('Date invalide.')
     if (!Number.isInteger(d.fraisPort) || d.fraisPort < 0) throw new Refus('Frais de port invalides.')
     await db.tx(async q => {
-      for (const [k, v] of Object.entries({ phase: d.phase, evenement: { date, lieu: net(d.lieu), adresse: net(d.adresse) }, frais_port: d.fraisPort }))
+      for (const [k, v] of Object.entries({ phase: d.phase, evenement: { date, lieu: net(d.lieu), adresse: net(d.adresse), deroule: String(d.deroule || '').trim().slice(0, 400) || null }, frais_port: d.fraisPort }))
         await q.query('UPDATE reglages SET valeur = $2::jsonb WHERE cle = $1', [k, JSON.stringify(v)])
     })
     return ctx.json({ ok: true })
   })
+  app.post('/admin/rencontres', async ctx => {
+    const d = await json(ctx), t = (v: unknown, max: number) => String(v || '').trim().slice(0, max)
+    const nom = t(d.nom, 120), jour = t(d.jour, 10), debut = t(d.debut, 5), fin = t(d.fin, 5)
+    if (!nom || !/^\d{4}-\d\d-\d\d$/.test(jour) || Number.isNaN(Date.parse(jour))) throw new Refus('Indiquez un titre et une date.')
+    if ([debut, fin].some(h => h && !/^([01]\d|2[0-3]):[0-5]\d$/.test(h)) || (fin && !debut)) throw new Refus('Horaires invalides.')
+    if (!Number.isInteger(d.capacite) || d.capacite < 0 || d.capacite > 100_000) throw new Refus('Nombre de places invalide.')
+    if (typeof d.actif !== 'boolean') throw new Refus('Requête incomplète.')
+    const infos = JSON.stringify({ texte: t(d.texte, 400), jour, debut, fin, lieu: t(d.lieu, 160) })
+    const id = d.id ? String(d.id) : `rdv-${code(6)}`
+    await db.tx(async q => {
+      if (d.id) {
+        const { rows } = await q.query(`UPDATE articles SET nom = $2, infos = $3::jsonb, actif = $4 WHERE id = $1 AND genre = 'rencontre' RETURNING id`, [id, nom, infos, d.actif])
+        if (!rows[0]) throw new Refus('Rendez-vous introuvable.', 404)
+        const m = await q.query('UPDATE stocks SET capacite = $2 WHERE sku = $1 AND vendu + reserve <= $2 RETURNING sku', [id, d.capacite])
+        if (!m.rows[0]) throw new Refus('Impossible de descendre sous le nombre de places déjà réservées.', 409)
+      } else {
+        await q.query(`INSERT INTO articles (id, genre, nom, prix, actif, ordre, infos) VALUES ($1,'rencontre',$2,0,$3,1000,$4::jsonb)`, [id, nom, d.actif, infos])
+        await q.query('INSERT INTO stocks (sku, article, capacite, ordre) VALUES ($1,$1,$2,1000)', [id, d.capacite])
+      }
+    })
+    return ctx.json({ id })
+  })
   app.patch('/admin/articles/:id', async ctx => {
     const d = await json(ctx)
     if (!Number.isInteger(d.prix) || d.prix < 0 || d.prix > 1_000_000 || typeof d.actif !== 'boolean') throw new Refus('Prix invalide.')
-    await db.query('UPDATE articles SET prix = $2, actif = $3 WHERE id = $1', [ctx.req.param('id'), d.prix, d.actif])
+    await db.query('UPDATE articles SET prix = $2, actif = $3 WHERE id = $1 AND genre <> \'rencontre\'', [ctx.req.param('id'), d.prix, d.actif])
     return ctx.json({ ok: true })
   })
   app.patch('/admin/stocks/:sku', async ctx => {
@@ -245,7 +319,8 @@ export function creerApp(db: Base, c: Config) {
     commandes: `SELECT c.id, statut, payee_le, prenom, nom, courriel, telephone, livraison, adresse->>'rue' AS rue, adresse->>'complement' AS complement,
       adresse->>'cp' AS cp, adresse->>'ville' AS ville, (SELECT string_agg((l->>'quantite') || ' x ' || (l->>'nom') || ' ' || (l->>'detail'), ' | ') FROM jsonb_array_elements(lignes) l) AS contenu,
       round(frais_port / 100.0, 2) AS frais_port_eur, round(total / 100.0, 2) AS total_eur, traitee_le FROM commandes c WHERE statut IN ('payee','remboursee') ORDER BY payee_le`,
-    billets: `SELECT b.id, commande, porteur, place, pack, taille, annule, entre_le FROM billets b ORDER BY commande`,
+    billets: `SELECT b.id, commande, porteur, p.nom AS place, pack, taille, annule, entre_le FROM billets b JOIN articles p ON p.id = b.place ORDER BY p.ordre, commande`,
+    delegations: `SELECT d.id, statut, genre AS type, delegation, d.ville, pays, prenom AS chef_prenom, d.nom AS chef_nom, d.courriel, d.telephone, p.nom AS point_focal, p.telephone AS point_focal_telephone, personnes, zone AS hebergement, lits, arrivee::text, depart::text, message, d.cree_le FROM delegations d LEFT JOIN points_focaux p ON p.id = d.point_focal ORDER BY genre, d.cree_le`,
     inscrits: `SELECT courriel, prenom, consenti_le FROM inscrits ORDER BY consenti_le`,
   }
   app.get('/admin/export/:quoi', async ctx => {

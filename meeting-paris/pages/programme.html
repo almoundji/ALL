@@ -1,0 +1,17 @@
+<!--
+titre: Programme
+description: Les rendez-vous ouverts au public autour du Tera Meeting Pastef France, avec réservation.
+script: programme.js
+-->
+<div class="titre-page"><div class="large"><h1>Programme</h1><p>Les rendez-vous ouverts au public</p></div></div>
+<section class="bande filigrane"><div class="large"><div id="programme" class="programme"></div><p class="groupe">Vous venez en groupe ? <a href="/delegation">Demander des places et un hébergement pour votre délégation</a></p></div></section>
+<dialog id="reservation" class="fiche" aria-labelledby="r-titre"><button type="button" class="fermer" aria-label="Fermer">×</button>
+  <form class="formulaire"><div><h2 id="r-titre"></h2><p id="r-quand"></p></div>
+    <label>Nombre de personnes<select id="r-nombre"></select></label>
+    <div id="r-noms" class="champs"></div>
+    <div class="champs"><label>Votre prénom<input name="prenom" autocomplete="given-name" maxlength="60" required></label>
+    <label>Votre nom<input name="nom" autocomplete="family-name" maxlength="60" required></label>
+    <label class="tout">Adresse e-mail<input name="courriel" type="email" autocomplete="email" required></label></div>
+    <label class="case"><input type="checkbox" name="consentement" required><span>J’accepte le traitement de mes données pour cette réservation. Elle peut révéler une opinion politique. <a href="/confidentialite" target="_blank">En savoir plus</a></span></label>
+    <div class="captcha"></div><button class="bouton rouge">Réserver gratuitement</button><p class="message" role="alert"></p>
+  </form></dialog>

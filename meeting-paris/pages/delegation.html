@@ -1,0 +1,45 @@
+<!--
+titre: Venir en délégation
+description: Demandez des places et un hébergement à Paris ou en banlieue pour toute votre délégation.
+script: delegation.js
+-->
+<div class="titre-page"><div class="large"><h1>Venir en délégation</h1><p>Des places et un hébergement pour tout votre groupe</p></div></div>
+<section class="bande"><div class="large etroit">
+  <p class="intro">Le chef de délégation remplit une seule demande pour tout le groupe. L’équipe le recontacte ensuite pour confirmer les places, l’hébergement et leur prix.</p>
+  <form id="delegation">
+    <fieldset><legend>La délégation</legend>
+      <div class="options deux-choix">
+        <label class="option"><input type="radio" name="genre" value="france" required><span><b>Section de France</b></span></label>
+        <label class="option"><input type="radio" name="genre" value="pays"><span><b>Autre pays</b></span></label></div>
+      <div class="champs">
+      <label class="tout"><span id="l-nom">Nom de la délégation</span><input name="delegation" maxlength="120" required ></label>
+      <label id="b-pays">Pays<input name="pays" maxlength="60" autocomplete="country-name" required></label>
+      <label>Ville de départ<input name="ville" maxlength="80" required></label>
+      <label>Nombre total de personnes<input name="personnes" type="number" inputmode="numeric" min="2" max="500" required></label>
+    </div></fieldset>
+    <fieldset><legend>Le chef de délégation</legend><div class="champs">
+      <label>Prénom<input name="prenom" autocomplete="given-name" maxlength="60" required></label>
+      <label>Nom<input name="nom" autocomplete="family-name" maxlength="60" required></label>
+      <label>Adresse e-mail<input name="courriel" type="email" autocomplete="email" required></label>
+      <label>Téléphone, avec l’indicatif<input name="telephone" type="tel" autocomplete="tel" minlength="6" maxlength="25" required placeholder="+221…"></label>
+    </div></fieldset>
+    <fieldset><legend>L’hébergement</legend>
+      <label class="case"><input type="checkbox" name="hebergement"><span>Nous avons besoin d’un hébergement</span></label>
+      <div id="hebergement" hidden><div class="options trois">
+        <label class="option"><input type="radio" name="zone" value="paris"><span><b>Paris</b></span></label>
+        <label class="option"><input type="radio" name="zone" value="banlieue"><span><b>Banlieue</b></span></label>
+        <label class="option"><input type="radio" name="zone" value="indifferent" checked><span><b>Sans préférence</b></span></label></div>
+        <div class="champs">
+          <label class="tout">Personnes à héberger<input name="lits" type="number" inputmode="numeric" min="1" max="500"></label>
+          <label>Arrivée<input name="arrivee" type="date"></label>
+          <label>Départ<input name="depart" type="date"></label></div></div>
+    </fieldset>
+    <div class="formulaire">
+      <label>Précisions utiles (facultatif)<textarea name="message" rows="4" maxlength="1000" placeholder="Personnes à mobilité réduite, enfants, budget par nuit…"></textarea></label>
+      <label class="case"><input type="checkbox" name="consentement" required><span>J’accepte le traitement de ces données pour organiser la venue de la délégation. Elles peuvent révéler une opinion politique. <a href="/confidentialite" target="_blank">En savoir plus</a></span></label>
+      <div class="captcha"></div>
+      <button class="bouton rouge">Envoyer la demande</button><p class="message" role="alert"></p>
+    </div>
+  </form>
+  <div id="merci" class="note" role="status" tabindex="-1" hidden></div>
+</div></section>

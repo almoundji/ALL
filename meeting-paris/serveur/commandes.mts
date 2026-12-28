@@ -4,16 +4,17 @@ import { Refus, code } from './securite.mts'
 
 export const MAX_BILLETS = 6
 export const MAX_PRODUIT = 10
+export const MAX_RESERVATION = 4
 /** Réservation du stock pendant le paiement. Stripe impose au moins 30 min de validité de session. */
 export const RESERVATION_MIN = 35
 
 type Ligne = {
-  genre: 'place' | 'produit'; nom: string; detail: string; quantite: number; prix: number
+  genre: 'place' | 'produit' | 'rencontre'; nom: string; detail: string; quantite: number; prix: number
   place?: string; pack?: string; taille?: string | null; porteurs?: string[]
 }
 type ArticleBase = Article & { actif: boolean }
 
-const texte = (v: unknown, champ: string, max: number, min = 1) => {
+export const texte = (v: unknown, champ: string, max: number, min = 1) => {
   const s = typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : ''
   if (s.length < min || s.length > max) throw new Refus(`Vérifiez le champ « ${champ} ».`)
   return s
@@ -135,6 +136,40 @@ export async function creerCommande(db: Base, d: any) {
       [id, jeton, contact.prenom, contact.nom, contact.courriel, contact.telephone, aLivrer ? 'domicile' : 'sur_place',
         adresse && JSON.stringify(adresse), JSON.stringify(lignes), JSON.stringify(skus), port, total, RESERVATION_MIN])
     return { id, jeton, lignes, port, total, courriel: contact.courriel }
+  })
+}
+
+/** Réservation gratuite d'un rendez-vous du programme : pas de paiement, billets émis aussitôt. */
+export async function reserver(db: Base, d: any) {
+  if (d?.consentement !== true) throw new Refus('Votre accord sur le traitement de vos données est nécessaire pour réserver.')
+  const prenom = texte(d.contact?.prenom, 'Prénom', 60), nom = texte(d.contact?.nom, 'Nom', 60), courriel = courrielValide(d.contact?.courriel)
+  const n = quantite(d.porteurs?.length, MAX_RESERVATION)
+  const porteurs = Array.from({ length: n }, (_, i) => texte(d.porteurs[i], 'Nom de la personne', 125, 2))
+  const id = `MP-${code(8)}`, jeton = code(26)
+  await db.tx(async q => {
+    const { rows: [r] } = await q.query(`SELECT * FROM articles WHERE id = $1 AND genre = 'rencontre' AND actif`, [String(d.rencontre)])
+    if (!r) throw new Refus('Ce rendez-vous n’est plus ouvert à la réservation.', 409)
+    const skus = { [r.id]: n }
+    if (!(await bouger(q, skus, 'reserve = reserve + $2', 'capacite - vendu - reserve >= $2')).ok) throw new Refus('Il ne reste plus assez de places pour ce rendez-vous.', 409)
+    const ligne: Ligne = { genre: 'rencontre', nom: r.nom, detail: 'Entrée gratuite', quantite: n, prix: 0, place: r.id, pack: '', taille: null, porteurs }
+    await q.query(
+      `INSERT INTO commandes (id, jeton, statut, prenom, nom, courriel, livraison, lignes, skus, frais_port, total, consenti_le, expire_le)
+       VALUES ($1,$2,'en_attente',$3,$4,$5,'sur_place',$6::jsonb,$7::jsonb,0,0, now(), now() + interval '5 minutes')`,
+      [id, jeton, prenom, nom, courriel, JSON.stringify([ligne]), JSON.stringify(skus)])
+  })
+  await confirmer(db, id, null, 0)
+  return { id, jeton }
+}
+
+/** Annulation par le visiteur d'une réservation gratuite, tant que personne n'est entré. */
+export async function annulerReservation(db: Base, id: string) {
+  return db.tx(async q => {
+    const { rows: [c] } = await q.query(`UPDATE commandes SET statut = 'remboursee' WHERE id = $1 AND total = 0 AND statut = 'payee'
+      AND lignes->0->>'genre' = 'rencontre' AND NOT EXISTS (SELECT 1 FROM billets WHERE commande = $1 AND entre_le IS NOT NULL) RETURNING skus`, [id])
+    if (!c) return false
+    await bouger(q, c.skus, 'vendu = vendu - $2')
+    await q.query('UPDATE billets SET annule = true WHERE commande = $1', [id])
+    return true
   })
 }
 

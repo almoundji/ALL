@@ -23,22 +23,54 @@ async function afficher() {
   ${d.manquants.length ? `<p class="note">Vente impossible, réglages Netlify manquants : ${d.manquants.join(', ')}.</p>` : ''}
   ${v.surbooking ? `<p class="note">${v.surbooking} commande(s) payée(s) après expiration dépassent le stock : à vérifier.</p>` : ''}
   ${v.sans_courriel ? `<p class="note">${v.sans_courriel} commande(s) payée(s) sans e-mail de confirmation envoyé.</p>` : ''}
-  <div class="chiffres"><div><b>${euros(v.total)}</b>encaissés</div><div><b>${v.commandes}</b>commandes payées</div><div><b>${d.affluence.billets}</b>billets émis, ${d.affluence.entres} entrées</div><div><b>${d.inscrits}</b>inscrits à l’alerte</div></div>
+  <div class="chiffres"><div><b>${euros(v.total)}</b>encaissés</div><div><b>${v.commandes}</b>commandes payées${v.reservations ? `, ${v.reservations} réservations gratuites` : ''}</div><div><b>${d.affluence.billets}</b>billets émis, ${d.affluence.entres} entrées</div><div><b>${d.inscrits}</b>inscrits à l’alerte</div></div>
   <div class="panneau" id="stripe"><h2>Paiement Stripe</h2><p>Vérification…</p></div>
   <form class="panneau" id="reglages"><h2>Meeting</h2><div class="champs">
     <label>État des ventes<select name="phase">${Object.entries(PHASES).map(([k, t]) => `<option value="${k}"${k === r.phase ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
-    <label>Date et heure (Paris)<input type="datetime-local" name="date" value="${esc(r.evenement.date)}"></label>
+    <label>Date<input type="date" name="date" value="${esc(r.evenement.date?.split('T')[0])}"></label>
+    <label>Heure à Paris (facultative)<input type="time" name="heure" value="${esc(r.evenement.date?.split('T')[1])}"></label>
     <label>Salle<input name="lieu" maxlength="160" value="${esc(r.evenement.lieu)}"></label>
     <label>Adresse<input name="adresse" maxlength="160" value="${esc(r.evenement.adresse)}"></label>
+    <label class="tout">Déroulé public (accueil, ouverture, fin)<input name="deroule" maxlength="400" value="${esc(r.evenement.deroule)}"></label>
     <label>Frais de livraison (€)<input name="port" type="number" min="0" step="0.01" value="${r.frais_port / 100}"></label></div>
     <p><button class="bouton vert">Enregistrer</button></p></form>
-  <div class="panneau"><h2>Prix</h2><div class="defile"><table><thead><tr><th>Article</th><th>Prix (€)</th><th>En vente</th></tr></thead><tbody>${d.articles.map(a => `<tr data-article="${esc(a.id)}"><td>${esc(a.nom)}${a.genre === 'pack' ? ' (supplément)' : ''}</td><td><input type="number" min="0" step="0.01" value="${a.prix / 100}" aria-label="Prix de ${esc(a.nom)}"></td><td><input type="checkbox"${a.actif ? ' checked' : ''} aria-label="${esc(a.nom)} en vente"></td></tr>`).join('')}</tbody></table></div></div>
-  <div class="panneau"><h2>Places et stocks</h2><div class="defile"><table><thead><tr><th>Article</th><th>Capacité</th><th>Vendus</th><th>En paiement</th><th></th></tr></thead><tbody>${d.stocks.map(s => `<tr data-sku="${esc(s.sku)}"><td>${esc(d.articles.find(a => a.id === s.article).nom)}${s.taille ? `, ${esc(s.taille)}` : ''}</td><td><input type="number" min="0" value="${s.capacite}" aria-label="Capacité"></td><td>${s.vendu}</td><td>${s.reserve}</td><td><div class="jauge"><i style="width:${Math.min(100, s.capacite ? s.vendu / s.capacite * 100 : 0)}%"></i></div></td></tr>`).join('')}</tbody></table></div></div>
+  <div class="panneau"><h2>Programme public</h2><p>Un rendez-vous reste invisible tant que « Publié » n’est pas coché. Une fois publié, il est ouvert à la réservation gratuite.</p>
+    ${d.articles.filter(a => a.genre === 'rencontre').map(a => rencontre(a, d.stocks.find(s => s.sku === a.id))).join('')}${rencontre()}</div>
+  <div class="panneau"><h2>Délégations</h2><div id="delegations"></div></div>
+  <div class="panneau"><h2>Points focaux délégations</h2><p>Personnes basées en France qui suivent les délégations. Leurs coordonnées restent dans cette page.</p><div id="points"></div></div>
+  <div class="panneau"><h2>Prix</h2><div class="defile"><table><thead><tr><th>Article</th><th>Prix (€)</th><th>En vente</th></tr></thead><tbody>${d.articles.filter(a => a.genre !== 'rencontre').map(a => `<tr data-article="${esc(a.id)}"><td>${esc(a.nom)}${a.genre === 'pack' ? ' (supplément)' : ''}</td><td><input type="number" min="0" step="0.01" value="${a.prix / 100}" aria-label="Prix de ${esc(a.nom)}"></td><td><input type="checkbox"${a.actif ? ' checked' : ''} aria-label="${esc(a.nom)} en vente"></td></tr>`).join('')}</tbody></table></div></div>
+  <div class="panneau"><h2>Places et stocks</h2><div class="defile"><table><thead><tr><th>Article</th><th>Capacité</th><th>Vendus</th><th>En paiement</th><th></th></tr></thead><tbody>${d.stocks.filter(s => !s.sku.startsWith('rdv-')).map(s => `<tr data-sku="${esc(s.sku)}"><td>${esc(d.articles.find(a => a.id === s.article).nom)}${s.taille ? `, ${esc(s.taille)}` : ''}</td><td><input type="number" min="0" value="${s.capacite}" aria-label="Capacité"></td><td>${s.vendu}</td><td>${s.reserve}</td><td><div class="jauge"><i style="width:${Math.min(100, s.capacite ? s.vendu / s.capacite * 100 : 0)}%"></i></div></td></tr>`).join('')}</tbody></table></div></div>
   ${d.jours.length ? `<div class="panneau"><h2>Encaissements par jour</h2><div class="jours">${d.jours.map(j => `<div><span>${j.jour.slice(8)}/${j.jour.slice(5, 7)}</span><i style="width:${j.total / max * 100}%"></i><b>${euros(j.total)}</b></div>`).join('')}</div></div>` : ''}
   <div class="panneau"><h2>Commandes</h2><form id="recherche"><label>Référence, nom ou e-mail<input type="search" name="q"></label></form><div class="defile" id="commandes"></div></div>
-  <div class="panneau"><h2>Exports</h2><p>Ces fichiers contiennent des données sensibles : ne les partagez pas par messagerie.</p><p class="actions">${['commandes', 'billets', 'inscrits'].map(x => `<a class="bouton contour" href="/api/admin/export/${x}">${x[0].toUpperCase() + x.slice(1)} (CSV)</a>`).join('')}</p></div>`
+  <div class="panneau"><h2>Exports</h2><p>Ces fichiers contiennent des données sensibles : ne les partagez pas par messagerie.</p><p class="actions">${['commandes', 'billets', 'delegations', 'inscrits'].map(x => `<a class="bouton contour" href="/api/admin/export/${x}">${x[0].toUpperCase() + x.slice(1)} (CSV)</a>`).join('')}</p></div>`
   chercher('')
+  chargerDelegations().catch(e => $('#delegations').textContent = e.message)
   api('/admin/stripe').then(montrerStripe, e => montrerStripe({ cle: true, erreur: e.message }))
+}
+const ETATS = { nouvelle: 'Nouvelle', en_cours: 'En cours', confirmee: 'Confirmée', refusee: 'Refusée' }, ZONES = { paris: 'Paris', banlieue: 'Banlieue', indifferent: 'Paris ou banlieue' }
+function montrerDelegations({ delegations: l, points }) {
+  const jour = j => j.split('-').reverse().slice(0, 2).join('/'), choix = (o, x) => o.map(([k, t]) => `<option value="${esc(k)}"${k === (x || '') ? ' selected' : ''}>${esc(t)}</option>`).join('')
+  const bloc = (titre, genre) => {
+    const g = l.filter(d => d.genre === genre), actives = g.filter(d => d.statut !== 'refusee'), somme = c => actives.reduce((s, d) => s + (d[c] || 0), 0)
+    return `<h3>${titre}</h3>${g.length ? `<p><b>${somme('personnes')} personnes attendues, ${somme('lits')} à héberger</b></p><div class="defile"><table><thead><tr><th>Délégation</th><th>Chef de délégation</th><th>Personnes</th><th>Hébergement</th><th>Point focal et suivi</th></tr></thead><tbody>${g.map(d => `<tr data-delegation="${esc(d.id)}"><td><b>${esc(d.delegation)}</b><br>${esc(d.ville)}${genre === 'pays' ? `, ${esc(d.pays)}` : ''}<br>${esc(d.id)}</td><td>${esc(d.prenom)} ${esc(d.nom)}<br>${esc(d.telephone)}<br>${esc(d.courriel)}</td><td>${d.personnes}</td>
+    <td>${d.zone ? `${d.lits} personne(s)<br>${ZONES[d.zone]}<br>du ${jour(d.arrivee)} au ${jour(d.depart)}` : 'Non'}${d.message ? `<br>${esc(d.message)}` : ''}</td><td><select name="point" aria-label="Point focal de ${esc(d.delegation)}">${choix([['', 'Point focal à désigner'], ...points.map(p => [p.id, p.nom])], d.point_focal)}</select><select name="statut" aria-label="Suivi de ${esc(d.delegation)}">${choix(Object.entries(ETATS), d.statut)}</select></td></tr>`).join('')}</tbody></table></div>` : '<p>Aucune demande.</p>'}`
+  }
+  const fiche = p => {
+    const x = (nom, label, type, plus = '') => `<label>${label}<input name="${nom}" type="${type}" value="${esc(p?.[nom])}" maxlength="200" ${plus}></label>`
+    return `<form class="brouillon" data-point="${esc(p?.id)}"><h3>${p ? esc(p.nom) : 'Ajouter un point focal'}</h3>${p ? `<p>${l.filter(d => d.point_focal === p.id).length} délégation(s) suivie(s)</p>` : ''}<div class="champs">${x('nom', 'Prénom et nom', 'text', 'required')}${x('ville', 'Ville en France', 'text', 'required')}${x('telephone', 'Téléphone', 'tel', 'required')}${x('courriel', 'Adresse e-mail', 'email', 'required')}<label class="tout">Délégations suivies (sections ou pays)<input name="perimetre" maxlength="200" value="${esc(p?.perimetre)}"></label></div>
+      <p><label class="case"><input type="checkbox" name="autresPays"${p?.autres_pays ? ' checked' : ''}><span>Guide les délégations d’autres pays : leurs demandes lui sont confiées par défaut</span></label></p>
+      <p class="actions"><button class="bouton ${p ? 'vert' : 'contour'}">${p ? 'Enregistrer' : 'Ajouter'}</button>${p ? '<button type="button" class="lien" data-supprimer>Supprimer</button>' : ''}</p></form>`
+  }
+  $('#delegations').innerHTML = bloc('Sections de France', 'france') + bloc('Autres pays', 'pays')
+  $('#points').innerHTML = points.map(fiche).join('') + fiche()
+}
+const chargerDelegations = async () => montrerDelegations(await api('/admin/delegations'))
+function rencontre(a, s) {
+  const i = a?.infos || {}, x = (nom, label, type, val, plus = '') => `<label>${label}<input name="${nom}" type="${type}" value="${esc(val)}" ${plus}></label>`
+  return `<form class="brouillon" data-rencontre="${esc(a?.id)}"><h3>${a ? esc(a.nom) + (a.actif ? '' : ' (brouillon)') : 'Ajouter un rendez-vous'}</h3>${a ? `<p>${s.vendu} place(s) réservée(s)</p>` : ''}<div class="champs">
+    ${x('nom', 'Titre', 'text', a?.nom, 'maxlength="120" required')}${x('lieu', 'Lieu', 'text', i.lieu, 'maxlength="160"')}${x('jour', 'Date', 'date', i.jour, 'required')}${x('capacite', 'Nombre de places', 'number', s?.capacite, 'min="0" required')}${x('debut', 'Début', 'time', i.debut)}${x('fin', 'Fin', 'time', i.fin)}
+    <label class="tout">Description<input name="texte" maxlength="400" value="${esc(i.texte)}"></label></div>
+    <p><label class="case"><input type="checkbox" name="actif"${a?.actif ? ' checked' : ''}><span>Publié</span></label></p><button class="bouton ${a ? 'vert' : 'contour'}">${a ? 'Enregistrer' : 'Ajouter'}</button></form>`
 }
 function montrerStripe(s) {
   const bouton = t => `<p><button type="button" class="bouton vert" data-stripe>${t}</button></p>`
@@ -59,16 +91,30 @@ T.addEventListener('submit', async e => {
   e.preventDefault()
   const f = e.target
   if (f.id === 'recherche') return chercher(f.q.value)
+  if ('point' in f.dataset) {
+    const v = n => f.elements[n].value
+    try { await api('/admin/points-focaux', 'POST', { id: f.dataset.point || undefined, nom: v('nom'), ville: v('ville'), telephone: v('telephone'), courriel: v('courriel'), perimetre: v('perimetre'), autresPays: f.elements.autresPays.checked }); await chargerDelegations(); dire('Enregistré.') } catch (err) { dire(err.message) }
+    return
+  }
+  if ('rencontre' in f.dataset) {
+    const v = n => f.elements[n].value
+    try {
+      await api('/admin/rencontres', 'POST', { id: f.dataset.rencontre || undefined, nom: v('nom'), lieu: v('lieu'), jour: v('jour'), capacite: Number(v('capacite')), debut: v('debut'), fin: v('fin'), texte: v('texte'), actif: f.elements.actif.checked })
+      await afficher(); dire('Enregistré.')
+    } catch (err) { dire(err.message) }
+    return
+  }
   try {
-    await api('/admin/reglages', 'PATCH', { phase: f.phase.value, date: f.date.value, lieu: f.lieu.value, adresse: f.adresse.value, fraisPort: Math.round(f.port.value * 100) })
+    await api('/admin/reglages', 'PATCH', { phase: f.phase.value, date: f.date.value && f.heure.value ? `${f.date.value}T${f.heure.value}` : f.date.value, lieu: f.lieu.value, adresse: f.adresse.value, deroule: f.deroule.value, fraisPort: Math.round(f.port.value * 100) })
     dire('Enregistré. Visible sur le site en moins d’une minute.')
   } catch (err) { dire(err.message) }
 })
 T.addEventListener('change', async e => {
-  const a = e.target.closest('[data-article]'), s = e.target.closest('[data-sku]'), t = e.target.dataset.traitee
+  const a = e.target.closest('[data-article]'), s = e.target.closest('[data-sku]'), t = e.target.dataset.traitee, g = e.target.closest('[data-delegation]')
   try {
     if (a) await api(`/admin/articles/${a.dataset.article}`, 'PATCH', { prix: Math.round(a.querySelector('[type=number]').value * 100), actif: a.querySelector('[type=checkbox]').checked })
     else if (s) await api(`/admin/stocks/${encodeURIComponent(s.dataset.sku)}`, 'PATCH', { capacite: Number(e.target.value) })
+    else if (g) { await api(`/admin/delegations/${g.dataset.delegation}`, 'PATCH', { statut: g.querySelector('[name=statut]').value, point: g.querySelector('[name=point]').value }); await chargerDelegations() }
     else if (t) await api(`/admin/commandes/${t}/traitee`, 'POST', { traitee: e.target.checked })
     else return
     dire('Enregistré.')
@@ -76,6 +122,8 @@ T.addEventListener('change', async e => {
 })
 T.addEventListener('click', async e => {
   const id = e.target.dataset.courriel
+  if ('supprimer' in e.target.dataset && confirm('Supprimer ce point focal ? Ses délégations devront être réattribuées.'))
+    try { await api(`/admin/points-focaux/${e.target.closest('form').dataset.point}`, 'DELETE'); await chargerDelegations(); dire('Supprimé.') } catch (err) { dire(err.message) }
   if ('stripe' in e.target.dataset) {
     e.target.disabled = true
     try { montrerStripe(await api('/admin/stripe', 'POST')); dire('Notifications activées.') } catch (err) { dire(err.message); e.target.disabled = false }

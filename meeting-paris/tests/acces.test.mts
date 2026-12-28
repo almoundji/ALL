@@ -37,6 +37,9 @@ test('administration : prix, stock, export protégé des formules', async () => 
   assert.match((await appel('/admin/export/commandes', 'GET', undefined, { cookie })).d, /30\.00/)
   assert.equal((await appel('/admin/reglages', 'PATCH', { phase: 'ouverte', date: '2027-03-01T18:00', lieu: 'Salle', adresse: '', fraisPort: 500 }, { cookie })).statut, 200)
   assert.equal((await appel('/catalogue')).d.evenement.lieu, 'Salle')
+  const dater = async (date: string) => (await appel('/admin/reglages', 'PATCH', { phase: 'ouverte', date, lieu: '', adresse: '', fraisPort: 500 }, { cookie })).statut
+  assert.deepEqual([await dater('2027-03-01'), await dater('2027-13-01'), await dater('demain')], [200, 400, 400])
+  assert.equal((await dater('2027-03-01')) && (await appel('/catalogue')).d.evenement.date, '2027-03-01')
   assert.equal((await appel('/session', 'POST', { code: 'demo-admin' }, { origin: 'https://ailleurs.example' })).statut, 403)
 })
 

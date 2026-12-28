@@ -6,6 +6,8 @@ reprend la charte de pastef.app : vert `#006725`, rouge `#9F1A16`, police Manrop
 | Page | Rôle |
 | --- | --- |
 | `/` | Accueil : photo et vidéo d'arrière-plan, teaser, réservation ou liste d'alerte |
+| `/programme` | Rendez-vous publics, avec réservation gratuite ; brouillons gérés dans `/admin` |
+| `/delegation` | Demande de groupe (section de France ou autre pays) : chef de délégation, places, hébergement Paris ou banlieue ; suivi et points focaux dans `/admin` |
 | `/billetterie` | Place (réduit, normal, VIP) associée à un pack de goodies |
 | `/boutique`, `/panier` | Catalogue, tailles, retrait ou livraison, paiement |
 | `/commande` | Billets avec QR code, impression, agenda |
@@ -60,6 +62,8 @@ limitation. Ne pas l'activer sinon, car l'en-tête pourrait alors être falsifi�
   partiel ne change rien ici.
 - Le contrôle des entrées nécessite une connexion internet : prévoir un export des billets en secours.
 
+- Les agents choisissent dans `/controle` l'entrée contrôlée : le billet d'un rendez-vous n'ouvre pas les autres.
+
 ## Contenus provisoires
 
 Prix, quantités et packs (`/admin`), dessins des goodies (`public/js/dessins.js`), teaser
@@ -68,6 +72,8 @@ Prix, quantités et packs (`/admin`), dessins des goodies (`public/js/dessins.js
 ### Son du teaser
 
 `node scripts/voix.cjs discours.mp4 1:23 1:34` monte sur le teaser l'extrait compris entre ces deux minutages. Pour une chanson, ajouter `musique`.
+Le teaser diffusé (son et date) n'est pas dans ce dépôt public : il est seulement sur le site déployé, et doit être
+récupéré à `/video/teaser.mp4` avant tout nouveau déploiement.
 Son actuel : « Ousmane Sonko », Abdou Guité Seck, de 0:22.4 à 0:34.4. **Autorisation écrite à obtenir avant toute
 diffusion publique.** Pour revenir à un teaser muet : `node scripts/teaser.cjs`. N'utiliser
 qu'un enregistrement authentique, dont les droits sont acquis ; ni voix imitée, ni phrases recomposées.
